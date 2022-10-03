@@ -96,7 +96,7 @@ function [RF] = shift_centerFreq(data_struct,idx,subspec)
     hzpppm = data_struct.Bo*42.577;
     f = (4.68-data_struct.centerFreq)*hzpppm;
     fids = data_struct.fids(:,idx,subspec);
-    fids = ifftshift(fids,[],data_struct.dims.t);
+%    fids = ifftshift(fids,[],data_struct.dims.t);
     fids=fids.*exp(-1j*f*2*pi.*t);
     %Take the complex conjugate becuase the sense of rotation in LCModel seems to
     %be opposite to that used in FID-A.

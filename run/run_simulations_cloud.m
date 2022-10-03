@@ -1,15 +1,19 @@
 function basis = run_simulations_cloud(json_input)
+
+% --- DEBUGGING STATEMENTS ---
 % addpath(genpath('/Users/steve/Desktop/sim_ultrafast'));
 % "metablist": ["Cystat","EA","HCr","Lys","PE","Thr","Val"],
 % "metablist": ["Ala","Asc","Asp","Cit","Cr","EtOH","GABA","GPC","GSH","Gln","Glu","Gly","Ins","Lac","NAA","NAAG","PCh","PCr","Phenyl","Scyllo","Ser","Tau","Tyros","bHB","bHG"],
 % "metablist": ["Ace","AcAc","Asc","Asp","GABA","GPC","GSH","Gln","Glu","mI","Lac","NAAG","PCh","PCr","PE","sI","Ser","Tau","bHB"],
 % "metablist": ["GABA","GPC","GSH","Gln","Glu","mI","Lac","NAAG","PCh","PCr","sI"],
-tic
-json_input      = '/Users/steve/Documents/My_Studies/MRSCloud/simMRS.json';
+% --- DEBUGGING STATEMENTS ---
+
+tic;
+
+% Parse the input JSON file
 sim_paras_json  = loadjson(json_input);
 
 metab_default   = sim_paras_json.private.metab_default;
-metab_default_2 = sim_paras_json.private.metab_default_2;
 metablist       = horzcat(metab_default,sim_paras_json.userInput.metablist);
 vendor          = sim_paras_json.userInput.vendor;          % Options: GE/Philips/Siemens/Universal_Philips/Universal_Siemens
 mega_or_hadam   = sim_paras_json.userInput.mega_or_hadam;   % Options: UnEdited/MEGA/HERMES/HERCULES
@@ -21,17 +25,19 @@ editOff         = sim_paras_json.userInput.editOff;         % For MEGA only, HER
 spatial_points  = sim_paras_json.userInput.spatial_points;  % Number of spatial points to simulate
 
 if strcmp(mega_or_hadam, 'HERMES') || strcmp(mega_or_hadam, 'HERCULES')
-    metablist       = horzcat(metab_default,metab_default_2,sim_paras_json.userInput.metablist);
+    metablist       = horzcat(metab_default, sim_paras_json.userInput.metablist);
 end
 
 flipAngle       = sim_paras_json.private.flipAngle;
 centreFreq      = sim_paras_json.private.centreFreq;
 edit_flipAngle  = sim_paras_json.private.edit_flipAngle;
 
-work_dir        = sim_paras_json.DIRECTORY.work_dir;
+% Set up (and clear) the output directory and output file name
 save_dir        = sim_paras_json.DIRECTORY.save_dir;
 outputFile      = sim_paras_json.DIRECTORY.outputFile;
-delete([save_dir,'/*']);
+delete([save_dir, '/*']);
+
+
 
 % initialize metab parameters
 % save_dir          = ('/Users/steve/Desktop/sim_ultrafast/save_dir');
@@ -164,7 +170,7 @@ switch sequence
 end
 
 for ss = 1:length(subspec)
-    outfile   = [save_dir 'LCModel_' vendor '_' sequence '_' localization '_' editTarget '' num2str(TE) '_' subspecName{ss} '' '.BASIS'];
+    outfile   = fullfile(save_dir, ['LCModel_' vendor '_' sequence '_' localization '_' editTarget '' num2str(TE) '_' subspecName{ss} '' '.BASIS']);
     %basis.fids = conj(BASIS_MRSCloud2.fids(:,:)); % scnh, Jan 11, 2022
     RF        = io_writelcmBASIS(basis,outfile,vendor,sequence,metablist,subspec(ss));
 

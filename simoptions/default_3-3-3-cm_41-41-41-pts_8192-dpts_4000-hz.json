@@ -1,0 +1,9 @@
+{
+    "SimOptionDescriptor": "3x3x3 cm3 voxel; 4.5x4.5x4.5 cm FoV; 41x41x41 spatial points; 8192 samples; 4000 Hz spectral width; 1 Hz linebroadened",
+    "thk": [3,3,3],
+    "fov": [4.5, 4.5, 4.5],
+    "nPts": [41, 41, 41],
+    "samples": 8192,
+    "sw": 4000,
+    "lw": 1
+}

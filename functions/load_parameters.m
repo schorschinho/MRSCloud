@@ -185,7 +185,7 @@ end
 if ~strcmp(MRS_opt.seq, 'UnEdited')
     switch(vendor{1})
         case 'Philips'
-            TE1                 = 7.0*2;           % TE1 [ms]
+            TE1                 = 7*2;           % TE1 [ms]
             MRS_opt.TE1         = TE1;              % TE1 [ms]
         case 'Siemens'
             TE1                 = 7.75*2;           % TE1 [ms]

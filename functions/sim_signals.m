@@ -8,6 +8,9 @@ for ii = 1:length(MRS_opt)
     out_name       = [MRS_opt(ii).vendor{1} '_' MRS_opt(ii).seq{1} '_' MRS_opt(ii).localization{1} '_TE' num2str(TE) '_' metabolite '.mat'];   
     %out_name       = [MRS_opt(ii).seq{1} '_' metabolite '_' num2str(TE) '.mat'];   
     save_dir       = MRS_opt(ii).save_dir; % scnh
+    if ~exist(save_dir, 'dir')
+        mkdir(save_dir);
+    end
     
     mega_or_hadam = MRS_opt(ii).seq{1}; % scnh
     switch (mega_or_hadam)
@@ -467,7 +470,7 @@ for ii = 1:length(MRS_opt)
     switch (mega_or_hadam)
         case 'UnEdited'
             outA.name=metabolite;
-            %save(out_name,'outA');
+            %save(out_name,'outA');            
             save(fullfile(save_dir,out_name),'outA');
         case 'MEGA'
             outA.name=metabolite;
