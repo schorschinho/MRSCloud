@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T Siemens HERMES-PRESS-GABA-GSH JHU-Universal TE68",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "JHU-Universal",
+    "TE": 80,
+    "TE1": 13.1,
+    "refocWaveform": "univ_eddenrefo.pta",
+    "refocDuration": 7.0,
+    "flipAngle": 180,
+    "mega_or_hadam": "HERMES",
+    "editTarget": "GABA-GSH",
+    "editFreqs": [4.56, 1.9, 3.23, 7.5],
+    "editDurations": [20, 20, 20, 20],
+    "editWaveform": ["sl_univ_pulse.pta",
+                     "sl_univ_pulse.pta",
+                     "dl_Siemens_4_56_1_90.pta",
+                     "sl_univ_pulse.pta"],
+    "editFlipAngle": [180, 180, 180, 180]
+}

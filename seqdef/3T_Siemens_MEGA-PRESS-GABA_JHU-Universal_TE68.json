@@ -1,0 +1,18 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-PRESS-GABA JHU-Universal TE68",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "JHU-Universal",
+    "TE": 68,
+    "TE1": 13.1,
+    "refocWaveform": "univ_eddenrefo.pta",
+    "refocDuration": 7.0,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.9, 7.5],
+    "editDurations": 14,
+    "editWaveform": "sl_univ_pulse.pta",
+    "editFlipAngle": 180
+}

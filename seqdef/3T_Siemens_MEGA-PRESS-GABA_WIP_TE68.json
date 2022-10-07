@@ -1,0 +1,18 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-PRESS-GABA WIP TE68",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "WIP",
+    "TE": 68,
+    "TE1": 15.5,
+    "refocWaveform": "orig_refoc_mao_100_4.pta",
+    "refocDuration": 4.4,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.9, 7.5],
+    "editDurations": 14,
+    "editWaveform": "Siemens_filtered_editing.pta",
+    "editFlipAngle": 180
+}

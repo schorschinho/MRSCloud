@@ -58,7 +58,7 @@ end
 if isstr(filename)
     if exist(filename)
         if filename(end-3:end)=='.pta'
-            disp('format .pta RF pulse file detected!! Loading waveform now.');
+            disp('Siemens format .pta RF pulse file detected!! Loading waveform now.');
             rf=io_readpta(filename);
         elseif filename(end-2:end)=='.RF'
             disp('Varian/Agilent format .RF RF pulse file detected!! Loading waveform now.');
@@ -75,10 +75,15 @@ if isstr(filename)
         elseif filename(end-3:end)=='.txt'
             disp('Basic .txt format RF pulse file detected!! Loading waveform now.');
             rf=io_readRFtxt(filename);
+        elseif filename(end-4:end)=='.nmrw'
+            disp('NMRWizard format RF pulse file detected!! Loading waveform now.');
+            [rf, info]=io_readRFnmrw(filename);
+            RF_struct.grad = info.grad;
         else
             error('ERROR:  RF Pulse file not recognized.  Aborting!');
         end
     else
+        disp(filename);
         error('ERROR:  File not found!  Aborting!');
     end  
 else
@@ -93,6 +98,10 @@ else
     end
 end
 
+%first store the waveform;
+RF_struct.waveform=rf;
+RF_struct.type=type;
+RF_struct.f0=f0;
 
 %Find out if the pulse is phase modulated.  If it is not, then we can
 %determine the time-w1 product of the pulse quite simply.  If it is phase
@@ -109,11 +118,11 @@ end
 %If there are any phase discontinuities in the phase function that are
 %equal to a 360 degree jump we can remove these.  This will make it easier
 %for rf_resample to do it's job later on:
-jumps=diff(rf(:,1));
+jumps=diff(RF_struct.waveform(:,1));
 jumpsAbs=(abs(jumps)>355 & abs(jumps)<365);  %Assume jumps within this range are exactly = 360 degrees.
 jumpIndex=find(jumpsAbs);
 for n=1:length(jumpIndex)
-    rf(jumpIndex(n)+1:end,1)=rf(jumpIndex(n)+1:end,1)-(360*(jumps(jumpIndex(n))/abs(jumps(jumpIndex(n)))));
+    RF_struct.waveform(jumpIndex(n)+1:end,1)=RF_struct.waveform(jumpIndex(n)+1:end,1)-(360*(jumps(jumpIndex(n))/abs(jumps(jumpIndex(n)))));
 end
 
 %scale amplitude function so that maximum value is 1:
@@ -146,13 +155,21 @@ else
     %out the w1max;  To do this, we can plot Mz as a function of w1 and
     %find the value of w1 that results in the desired flip angle.
     [mv,sc]=bes(rf,Tp*1000,'b',f0/1000,0,5,40000);
-    plot(sc,mv(3,:));
-    xlabel('w1 (kHz)');
-    ylabel('mz');
-    w1max=input('Input desired w1max in kHz (for 5.00 ms pulse):  ');
+%     plot(sc,mv(3,:));
+%     xlabel('w1 (kHz)');
+%     ylabel('mz');
+%     w1max=input('Input desired w1max in kHz (for 5.00 ms pulse):  ');
+    idx = find(mv(3,:)< -0.98,1);
+    if ~isempty(idx)
+        w1max = sc(idx);
+    else
+        w1max = max(sc);
+    end
     w1max=w1max*1000; %convert w1max to [Hz]
     tw1=Tp*w1max;
 end
+
+RF_struct.tw1=tw1;
 
 %now it's time to find out the time-bandwidth product:
 %First make a high resolution plot the pulse profile over a wide bandwidth:
@@ -175,9 +192,8 @@ elseif isnumeric(type)
     mz=cos(type); %Find out the Mz value immediately following the pulse.
     thr=(1+mz)/2;  %Find out the Mz value mid-way between 1 and the mz (half-max):
     index=find(mv(3,:)<thr);  %Find the indices of the corresponding "full width"
-    bw=sc(index(end))-sc(index(1));  %Now find the bandwidth at that point ("Full width at half max").  
+    bw=sc(index(end))-sc(index(1));  %Now find the bandwidth at that point ("Full width at half max").
 end
-
 
 %Now make a very high resolution plot the pulse profile over a narrower bandwidth:
 [mv,sc]=bes(rf,Tp*1000,'f',w1max/1000,-bw+f0/1000,bw+f0/1000,100000);
@@ -189,7 +205,7 @@ if isstr(type)
     elseif type=='ref'
         index=find(mv(3,:)<0);
         bw=sc(index(end))-sc(index(1));
-        %plot(sc(index),mv(3,index),'.-',sc,mv(3,:));
+        %     plot(sc(index),mv(3,index),'.-',sc,mv(3,:));
     elseif type=='inv'
         index=find(mv(3,:)<0);
         bw=sc(index(end))-sc(index(1));
@@ -217,5 +233,4 @@ else
     RF_struct.tthk='N/A - frequency selective pulse';
 end
 RF_struct.tw1=tw1;
-
 

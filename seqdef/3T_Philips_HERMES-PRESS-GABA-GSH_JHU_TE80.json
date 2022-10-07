@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T Philips HERMES-PRESS-GABA-GSH JHU TE80",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "JHU",
+    "TE": 80,
+    "TE1": 14,
+    "refocWaveform": "gtst1203_sp.pta",
+    "refocDuration": 6.89,
+    "flipAngle": 180,
+    "mega_or_hadam": "HERMES",
+    "editTarget": "GABA-GSH",
+    "editFreqs": [4.56, 1.9, 3.23, 7.5],
+    "editDurations": [20, 20, 20, 20],
+    "editWaveform": ["sg100_100_0_14ms_88hz.pta",
+                     "sg100_100_0_14ms_88hz.pta",
+                     "dl_Philips_4_56_1_90.pta",
+                     "sg100_100_0_14ms_88hz.pta"],
+    "editFlipAngle": [180, 180, 180, 180]
+}

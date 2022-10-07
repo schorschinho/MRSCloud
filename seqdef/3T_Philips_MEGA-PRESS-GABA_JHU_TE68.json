@@ -1,0 +1,18 @@
+{
+    "SequenceDescriptor": "3T Philips MEGA-PRESS-GABA JHU TE68",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "JHU",
+    "TE": 68,
+    "TE1": 14,
+    "refocWaveform": "gtst1203_sp.pta",
+    "refocDuration": 6.89,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.9, 7.5],
+    "editDurations": 14,
+    "editWaveform": "sg100_100_0_14ms_88hz.pta",
+    "editFlipAngle": 180
+}
