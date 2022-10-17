@@ -1,0 +1,10 @@
+{
+    "MM Descriptor": "7T Philips sLASER Utrecht TE36",
+    "mmFileName": "7T_Philips_sLASER_Utrecht_TE36.lcm",
+    "Bo": 7,
+    "vendor": "Philips",
+    "localization": "sLASER",
+    "implementation": "Utrecht",
+    "TE": 36,
+    "Details": "Provided by Jannie Wijnen & Zahra Shams, University of Utrecht. Measured with double-inversion recovery. Filtered, apodized, formate and DSS signals added."
+}

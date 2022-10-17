@@ -111,7 +111,8 @@ seq_params = {'spectralwidth','dwelltime','n','linewidth','Bo','seq','te', 'cent
 for pp = 1:length(seq_params)
     unique_params = unique(buffer.(seq_params{pp}));
     if length(unique_params) > 1
-        error('WARNING! One or more sequence parameters are not the same across all input basis functions.');
+        warning('WARNING! One or more sequence parameters (%s) are not the same across all input basis functions. Using first value.', seq_params{pp});
+        BASIS.(seq_params{pp}) = unique_params(1);
     else
         BASIS.(seq_params{pp}) = unique_params;
     end
@@ -123,7 +124,8 @@ seq_params = {'ppm','t'};
 for pp = 1:length(seq_params)
     unique_params = unique(buffer.(seq_params{pp}),'stable');
     if length(unique_params) ~= BASIS.n
-        error('WARNING! One or more sequence parameters are not the same across all input basis functions.');
+        warning('WARNING! One or more sequence parameters (%s) are not the same across all input basis functions.', seq_params{pp});
+        BASIS.(seq_params{pp}) = buffer.(seq_params{pp})(:,1);
     else
         BASIS.(seq_params{pp}) = unique_params';
     end

@@ -25,7 +25,7 @@ function out = fit_plotBasis(basisSet, dim, stagFlag, ppmmin, ppmmax, xlab, ylab
 
 % Parse input arguments
 if nargin<8
-    figTitle = sprintf('Basis set for %s %s %s at TE = %i ms', basisSet.vendor{1}, basisSet.seq{1}, basisSet.localization{1}, basisSet.te) ;
+    figTitle = sprintf('Basis set for %s %s %s at TE = %i ms', basisSet.vendor, basisSet.seq, basisSet.localization, basisSet.te) ;
     if nargin<7
         ylab='';
         if nargin<6
@@ -69,7 +69,7 @@ if stagFlag
     % Loop over all basis functions
     hold on
     for kk = 1:nBasisFct
-        plot(basisSet.ppm, squeeze(basisSet.specs(:,kk,dim)) - kk*stag, 'k');
+        plot(basisSet.ppm, real(squeeze(basisSet.specs(:,kk,dim)) - kk*stag), 'k');
         % Instead of a MATLAB legend, annotate each line separately with the
         % name of the metabolite
         text(ppmmin, - kk*stag, basisSet.name{kk}, 'FontSize', 14);
@@ -86,7 +86,7 @@ else
     % Loop over all basis functions
     hold on
     for kk = 1:nBasisFct
-        plot(basisSet.ppm, squeeze(basisSet.specs(:,kk,dim)), 'Color', colours(kk,:));
+        plot(basisSet.ppm, real(squeeze(basisSet.specs(:,kk,dim))), 'Color', colours(kk,:));
     end
     legend(basisSet.name);
     hold off

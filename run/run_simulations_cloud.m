@@ -1,4 +1,4 @@
-function basis = run_simulations_cloud(seqDefJSON, simOptsJSON, metabSetJSON)
+function basis = run_simulations_cloud(seqDefJSON, simOptsJSON, metabSetJSON, mmJSON)
 
 % Start timer
 tic;
@@ -7,8 +7,10 @@ tic;
 seqDef  = loadjson(seqDefJSON);
 simOpts = loadjson(simOptsJSON);
 metabSet = loadjson(metabSetJSON);
-
-
+if nargin == 4
+    mmDef = loadjson(mmJSON);
+else
+end
 
 % 1a. Set up variables from sequence definition
 MRS_opt.Bo              = seqDef.Bo;              % Field strength in Tesla
@@ -179,21 +181,118 @@ end % for metablist
 % matlabpool close % only for MATLAB R2013a or before
 toc;
 
-%% create basis set
+%% Create the basis set
 
-% create a basis set in .BASIS format for LCModel
+% 1. Collect the simulations and create an Osprey basis set (.mat)
 addMMFlag       = 0;
-vendor          = vendor{1,1};
-sequence        = mega_or_hadam{1,1};
-localization    = localization{1,1};
-editTarget      = seqDef.editTarget{1:1};
+vendor          = MRS_opt.vendor;
+save_dir        = MRS_opt.save_dir;
+TE              = MRS_opt.TE;
+implementation  = MRS_opt.implementation;
 
-[basis]         = fit_makeBasis(save_dir, addMMFlag, sequence, editTarget, TE, localization, vendor);
-basis.vendor    = seqDef.vendor;
-basis.seq       = seqDef.mega_or_hadam;
-basis.localization = seqDef.localization;
+if isfield (seqDef, 'editTarget')
+    editTarget      = [seqDef.editTarget '_'];
+else
+    editTarget  = '_';
+end
 
-switch sequence
+% 2. If specified, run some checks to make sure whether the ]macromolecule 
+% basis function is compatible:
+if exist('mmDef')
+    % Start with the default, only to be set to 0 if one of the ifs below
+    % hits an exclusion criterion
+    addMeasuredMM = 1;
+    numbersToCompare = {'Bo','TE'};
+    for cc = 1:length(numbersToCompare)
+        diffValues = abs(mmDef.(numbersToCompare{cc}) - MRS_opt.(numbersToCompare{cc}));
+        maxValue = max(mmDef.(numbersToCompare{cc}), MRS_opt.(numbersToCompare{cc}));
+        if diffValues/maxValue > 0.03
+            fprintf('CRITICAL: %s differs by more than 3%% between simulations (%1.2f) and measured MM (%1.2f). Choose a better-suited MM! \n', numbersToCompare{cc}, MRS_opt.(numbersToCompare{cc}), mmDef.(numbersToCompare{cc}));
+            addMeasuredMM = addMeasuredMM*0;
+        elseif diffValues/maxValue < 0.03 && diffValues/maxValue > 0.001
+            fprintf('WARNING: %s differs by more than 0.1, but less than %% between simulations (%1.2f) and measured MM (%1.2f). \n', numbersToCompare{cc}, MRS_opt.(numbersToCompare{cc}), mmDef.(numbersToCompare{cc}));
+            addMeasuredMM = addMeasuredMM*1;
+        else
+            fprintf('SUCCESS: %s differs by less than 0.1%% between simulations (%1.2f) and measured MM (%1.2f). \n', numbersToCompare{cc}, MRS_opt.(numbersToCompare{cc}), mmDef.(numbersToCompare{cc}));
+            addMeasuredMM = addMeasuredMM*1;
+        end
+    end
+    
+    stringsToCompare = {'vendor', 'localization', 'implementation'};
+    for dd = 1:length(stringsToCompare)
+        if strcmpi(mmDef.(stringsToCompare{dd}), MRS_opt.(stringsToCompare{dd})) ~= 1
+            fprintf('WARNING: Different %s between simulations (%s) and measured MM (%s). \n', stringsToCompare{dd}, mmDef.(stringsToCompare{dd}), MRS_opt.(stringsToCompare{dd}));
+        else
+            fprintf('SUCCESS: Simulations (%s) and measured MM (%s) have the same %s. \n', mmDef.(stringsToCompare{dd}), MRS_opt.(stringsToCompare{dd}), stringsToCompare{dd});
+        end
+        
+    end
+    
+    % Decide and load MM
+    if addMeasuredMM
+        MM = io_readlcmraw(mmDef.mmFileName, 'raw');
+
+        % Scale MM relative to the NAA singlet
+        whichNAASim = dir([save_dir filesep '*NAA.mat']);
+        outA        = load(fullfile(whichNAASim.folder, whichNAASim.name), 'outA');
+        NAA         = outA.outA;
+        maxNAA      = max(real(NAA.specs));
+        maxMM       = max(real(MM.specs));
+        MM          = op_ampScale(MM, 1/(maxMM/maxNAA));
+        % Remove DC offset
+        MM          = op_dccorr_FID_A(MM,'p');
+        
+        % Bring MM and NAA to the same chemical shift axis
+        % This will only work if the spectral width is the same between
+        % simulations and MM acquisitions (if not, we'll need to resample!)
+        % Determine the shift between the two ppm axes first:
+        ppmShift    = max(MM.ppm) - max(NAA.ppm);
+        % Shift the MM ppm axis to the metabolite ppm axis
+        MM.ppm      = MM.ppm - ppmShift;
+        % Now, we also need to shift the MM spectrum itself by the same
+        % amount:
+        % Get the time axis
+        t           = repmat(MM.t',[1 MM.sz(2:end,1)]);
+        % Field strength
+        hzpppm      = MM.Bo*42.577;
+        % Calculate the required frequency shift from the ppm axis shift
+        f           = (ppmShift)*hzpppm;
+        % Shift the time-domain data by that amount
+        fids        = MM.fids;
+        fids        = fids.*exp(1j*f*2*pi.*t);
+        % Transform back and save
+        specs       = fftshift(ifft(fids,[],MM.dims.t));
+        MM.fids     = fids;
+        MM.specs    = specs;
+        
+        % Save
+        % Append the metabolite list
+        metablist = horzcat(metablist, 'MMmeas')
+        % Fill a few fields
+        MM.name = 'MMmeas';
+        MM.linewidth = NAA.linewidth;
+        MMoutputFile = strrep(whichNAASim.name, 'NAA', 'MMmeas');
+        saveMMTo = fullfile(whichNAASim.folder, MMoutputFile);
+        save(saveMMTo, 'MM');
+        
+        fprintf('Measured basis function added. \n');
+    else
+        fprintf('No measured MM basis function added because of a critical parameter mismatch. \n');
+    end
+
+end
+
+
+[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor);
+
+
+
+% 3. Export to LCModel .basis format
+basis.vendor    = vendor;
+basis.seq       = seq;
+basis.localization = localization;
+
+switch seq
     case 'UnEdited'
         subspec = 1;
         subspecName = {''};
@@ -209,9 +308,8 @@ switch sequence
 end
 
 for ss = 1:length(subspec)
-    outfile   = fullfile(save_dir, ['LCModel_' vendor '_' sequence '_' localization '_' editTarget '' num2str(TE) '_' subspecName{ss} '' '.BASIS']);
-    %basis.fids = conj(BASIS_MRSCloud2.fids(:,:)); % scnh, Jan 11, 2022
-    RF        = io_writelcmBASIS(basis,outfile,vendor,sequence,metablist,subspec(ss));
+    outfile   = fullfile(save_dir, [round(num2str(MRS_opt.Bo)) 'T_' vendor '_' seq '_' localization '_' implementation '_' editTarget 'TE' num2str(TE) '_' subspecName{ss} '.BASIS']);
+    RF        = io_writelcmBASIS(basis,outfile,vendor,seq,metablist,subspec(ss));
 
     % generate plot of metabolite signal from basis set
     out = fit_plotBasis(basis, ss, 1);
@@ -223,10 +321,10 @@ end
 % create a basis set in .mat for Osprey
 addMMFlag       = 1;
 delete([save_dir,'/BASIS_*']); % Remove the previous BASIS with MMFlag off
-[basis]         = fit_makeBasis(save_dir, addMMFlag, sequence, editTarget, TE, localization, vendor);
+[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor);
 
 % zip outputfile
-zipname = outputFile;
+zipname = MRS_opt.outputFile;
 zip(zipname,save_dir);
 
 end % end of the function

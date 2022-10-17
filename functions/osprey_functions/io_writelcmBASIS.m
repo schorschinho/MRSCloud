@@ -29,7 +29,7 @@
 
 function RF=io_writelcmBASIS(in,outfile,vendor,SEQ,metablist,subspec)
 
-metabList = fit_createMetabList({'default'});
+metabList = fit_createMetabList({'all'});
 
 % for cloud based simulation, scnh
 % set user input to 1, scnh
@@ -71,7 +71,6 @@ fprintf(fid,'\n BADELT = %5.6f,',BADELT);
 fprintf(fid,'\n NDATAB = %i', NDATAB);
 fprintf(fid,'\n $END\n');
 for i = 1 : basisSet.nMets
-%     if ~strcmp(basisSet.name{i}, 'CrCH2') && ~strcmp(basisSet.name{i}, 'H2O')
         RF = shift_centerFreq(basisSet,i,subspec);
         fprintf(fid,' $NMUSED');
         fprintf(fid,'\n XTRASH = %2.2f',XTRASH);
@@ -85,7 +84,6 @@ for i = 1 : basisSet.nMets
         fprintf(fid,'\n ISHIFT = 0');
         fprintf(fid,'\n $END\n');
         fprintf(fid,' %7.6e  %7.6e\n',RF');
-%     end
 end
 
 fclose(fid);
