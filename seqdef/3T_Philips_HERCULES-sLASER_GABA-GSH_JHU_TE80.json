@@ -1,0 +1,22 @@
+{
+    "SequenceDescriptor": "7T Philips HERCULES-sLASER-GABA-GSH JHU TE80",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "sLASER",
+    "implementation": "JHU",
+    "TE": 80,
+    "pulseTimings": [5.1007, 24.1437, 38.7127, 43.3677, 49.7557, 64.1437],
+    "pulseOrder": ["r", "e", "r", "r", "r", "e"],
+    "refocWaveform": "GOIA.mat",
+    "refocDuration": 4,
+    "flipAngle": 180,
+    "mega_or_hadam": "HERCULES",
+    "editTarget": "GABA-GSH",
+    "editFreqs": [4.58, 4.18, 3.24, 3.04],
+    "editDurations": [20, 20, 20, 20],
+    "editWaveform": ["sg100_100_0_14ms_88hz.pta",
+                     "sg100_100_0_14ms_88hz.pta",
+                     "dl_Philips_4_58_1_90.pta",
+                     "dl_Philips_4_18_1_90.pta"],
+    "editFlipAngle": [180, 180, 180, 180]
+}
