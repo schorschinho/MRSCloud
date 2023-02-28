@@ -6,6 +6,7 @@
     "implementation": "JHU",
     "TE": 68,
     "TE1": 14,
+    "pulseOrder": ["r", "e", "r", "e"],
     "refocWaveform": "gtst1203_sp.pta",
     "refocDuration": 6.89,
     "flipAngle": 180,

@@ -6,6 +6,7 @@
     "implementation": "JHU-Universal",
     "TE": 68,
     "TE1": 13.1,
+    "pulseOrder": ["r", "e", "r", "e"],
     "refocWaveform": "univ_eddenrefo.pta",
     "refocDuration": 7.0,
     "flipAngle": 180,

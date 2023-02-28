@@ -29,6 +29,7 @@ else
     end
 end
 
+MRS_opt.pulseOrder      = seqDef.pulseOrder;      % Order of pulses (r = refocusing; e = editing);
 MRS_opt.refocWaveform   = seqDef.refocWaveform;   % Name of the file containing the refocusing pulse waveform
 MRS_opt.refocDuration   = seqDef.refocDuration;   % Duration of the refocusing pulse in ms
 MRS_opt.refocFlipAngle  = seqDef.flipAngle;       % Flip angle of the refocusing pulse in degrees
@@ -51,12 +52,14 @@ if find(strcmpi(MRS_opt.seq, ["MEGA", "HERMES", "HERCULES"]))
             MRS_opt.editWaveform{3} = editWaveform;
             MRS_opt.editWaveform{4} = editWaveform;
         end
+    else
+        MRS_opt.editWaveform = editWaveform;
     end
     
     % If only one editing pulse duration is provided, assume it's the same in
     % all 2 or 4 experiments
     editDurations    = seqDef.editDurations;      % Duration (or cell array of durations) for the editing pulses
-    if ~iscell(editDurations)
+    if length(editDurations) == 1
         if find(strcmpi(MRS_opt.seq, "MEGA"))
             MRS_opt.editDurations(1) = editDurations;
             MRS_opt.editDurations(2) = editDurations;
@@ -73,7 +76,7 @@ if find(strcmpi(MRS_opt.seq, ["MEGA", "HERMES", "HERCULES"]))
     % If only one editing pulse flip angle is provided, assume it's the same in
     % all 2 or 4 experiments
     editFlipAngle    = seqDef.editFlipAngle;      % Flip angle (or cell array of flip angles) for the editing pulses
-    if ~iscell(editFlipAngle)
+    if length(editFlipAngle) == 1
         if find(strcmpi(MRS_opt.seq, "MEGA"))
             MRS_opt.editFlipAngle(1) = editFlipAngle;
             MRS_opt.editFlipAngle(2) = editFlipAngle;
@@ -267,7 +270,7 @@ if exist('mmDef')
         
         % Save
         % Append the metabolite list
-        metablist = horzcat(metablist, 'MMmeas')
+        metablist = horzcat(metablist, 'MMmeas');
         % Fill a few fields
         MM.name = 'MMmeas';
         MM.linewidth = NAA.linewidth;

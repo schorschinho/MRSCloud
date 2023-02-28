@@ -6,6 +6,7 @@
     "implementation": "Stock",
     "TE": 35,
     "TE1": 16.3,
+    "pulseOrder": ["r", "r"],
     "refocWaveform": "gtst1203_sp.pta",
     "refocDuration": 6.89,
     "flipAngle": 180,
