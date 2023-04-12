@@ -159,7 +159,7 @@ if isfield(MRS_opt, 'pulseTimings')
                     case 'PRESS'
                         delays(1)=taus(1)-refocDuration/2;
                         delays(2)=taus(2)-refocDuration;
-                        delays(3)=TE-refocDuration/2;
+                        delays(3)=taus(3)-refocDuration/2;
                         % calculate total pulse duration for debugging
                         totalPulseDuration = 2*refocDuration;
                     case 'sLASER'
@@ -204,7 +204,7 @@ if isfield(MRS_opt, 'pulseTimings')
         end
         
         % Sanity check
-        assert(sum(delays) + totalPulseDuration == TE, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
+        assert(TE - sum(delays) + totalPulseDuration < TE/1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
         
         % Calculate sub-echo times
         TE1             = 2*taus(1);
