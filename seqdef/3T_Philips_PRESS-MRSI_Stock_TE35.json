@@ -1,0 +1,19 @@
+{
+    "SequenceDescriptor": "3T Philips PRESS-MRSI Stock TE35",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "Stock",
+    "TE": 35,
+    "pulseTimings": [7.9336, 25.4336],
+    "pulseOrder": ["r", "r"],
+    "refocWaveform": "gtst1203_sp.pta",
+    "refocDuration": 6.8944,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}
