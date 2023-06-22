@@ -205,7 +205,7 @@ if isstr(type)
     elseif type=='ref'
         index=find(mv(3,:)<0);
         bw=sc(index(end))-sc(index(1));
-        %     plot(sc(index),mv(3,index),'.-',sc,mv(3,:));
+        %plot(sc(index),mv(3,index),'.-',sc,mv(3,:));
     elseif type=='inv'
         index=find(mv(3,:)<0);
         bw=sc(index(end))-sc(index(1));
@@ -233,4 +233,3 @@ else
     RF_struct.tthk='N/A - frequency selective pulse';
 end
 RF_struct.tw1=tw1;
-
