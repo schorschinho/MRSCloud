@@ -335,15 +335,15 @@ end
 MRS_opt.Qrefoc = Qrefoc;
 
 % Create the propagators for the editing pulses
-if strcmpi(seq, ['MEGA', 'HERMES', 'HERCULES'])
+if find(strcmpi(seq, {'MEGA', 'HERMES', 'HERCULES'}))
     
-    MRS_opt.QoutONA    = calc_shapedRF_propagator_edit(MRS_opt.H,editRF{1},editDurations(1),editFlipAngle{1},0);
-    MRS_opt.QoutONB    = calc_shapedRF_propagator_edit(MRS_opt.H,editRF{2},editDurations(2),editFlipAngle{2},0);
+    MRS_opt.Qedit{1}    = calc_shapedRF_propagator_edit(MRS_opt.H,MRS_opt.editRF{1},editDurations(1),editFlipAngle(1),0);
+    MRS_opt.Qedit{2}    = calc_shapedRF_propagator_edit(MRS_opt.H,MRS_opt.editRF{2},editDurations(2),editFlipAngle(2),0);
     
     if strcmp(MRS_opt.seq, 'HERCULES') || strcmp(MRS_opt.seq, 'HERMES')
         
-        MRS_opt.QoutONC    = calc_shapedRF_propagator_edit(MRS_opt.H,editRF{3},editDurations(3),editFlipAngle{3},0);
-        MRS_opt.QoutOND    = calc_shapedRF_propagator_edit(MRS_opt.H,editRF{4},editDurations(4),editFlipAngle{4},0);
+        MRS_opt.Qedit{3}    = calc_shapedRF_propagator_edit(MRS_opt.H,MRS_opt.editRF{3},editDurations(3),editFlipAngle(3),0);
+        MRS_opt.Qedit{4}    = calc_shapedRF_propagator_edit(MRS_opt.H,MRS_opt.editRF{4},editDurations(4),editFlipAngle(4),0);
         
     end
     

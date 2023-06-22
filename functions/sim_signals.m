@@ -126,16 +126,16 @@ switch seq
     case {'MEGA','HERMES','HERCULES'}
         switch localization
             case 'PRESS'
-                if strcmp(seq, ['HERMES','HERCULES'])
-                    [d_A,d_B,d_C,d_D]   = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit);
+                if find(strcmp(seq, {'HERMES','HERCULES'}))
+                    [d_A,d_B,d_C,d_D]   = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit, metab);
                 elseif strcmp(seq, 'MEGA')
-                    [d_A,d_B,~,~]       = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit);
+                    [d_A,d_B,~,~]       = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit, metab);
                 end
             case 'sLASER'
-                if strcmp(seq, ['HERMES','HERCULES'])
-                    [d_A,d_B,d_C,d_D]   = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qedit);
+                if find(strcmp(seq, {'HERMES','HERCULES'}))
+                    [d_A,d_B,d_C,d_D]   = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qrefoc, Qedit, metab, x_pos);
                 elseif strcmp(seq, 'MEGA')
-                    [d_A,d_B,~,~]       = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qedit);
+                    [d_A,d_B,~,~]       = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qrefoc, Qedit, metab, x_pos);
                 end
         end
         
@@ -165,7 +165,6 @@ end
 
 switch seq
     case 'UnEdited'
-        
         switch localization
             case 'PRESS'
                 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
@@ -196,14 +195,23 @@ switch seq
         end
         
     case {'MEGA','HERMES','HERCULES'}
-        
-        parfor Y=1:length(y_pos)
-            if strcmp(seq, ['HERMES', 'HERCULES'])
-                [outA_temp{Y},outB_temp{Y},outC_temp{Y},outD_temp{Y}] = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc,d_A,d_B,d_C,d_D);
-            elseif strcmp(seq, 'MEGA')
-                [outA_temp{Y},outB_temp{Y},~,~]                       = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc,d_A,d_B);
-            end %end of spatial loop (parfor) in y direction.
-            
+        switch localization
+            case 'PRESS'
+                parfor Y=1:length(y_pos)
+                    if find(strcmp(seq, {'HERMES','HERCULES'}))
+                        [outA_temp{Y},outB_temp{Y},outC_temp{Y},outD_temp{Y}] = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc{Y},metab,d_A,d_B,d_C,d_D);
+                    elseif strcmp(seq, 'MEGA')
+                        [outA_temp{Y},outB_temp{Y},~,~]                       = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc{Y},metab,d_A,d_B);
+                    end %end of spatial loop (parfor) in y direction.
+                end
+            case 'sLASER'
+                parfor Y=1:length(y_pos)
+                    if find(strcmp(seq, {'HERMES','HERCULES'}))
+                        [outA_temp{Y},outB_temp{Y},outC_temp{Y},outD_temp{Y}] = sim_megaslaser_shaped_ultrafast_Ref2(seq,H,Qrefoc{Y},metab,delays,d_A,d_B,d_C,d_D);
+                    elseif strcmp(seq, 'MEGA')
+                        [outA_temp{Y},outB_temp{Y},~,~]                       = sim_megaslaser_shaped_ultrafast_Ref2(seq,H,Qrefoc{Y},metab,delays,d_A,d_B);
+                    end %end of spatial loop (parfor) in y direction.
+                end
         end
 end
 
@@ -260,13 +268,22 @@ switch seq
         % Shift ppm axis a little
         ppm_old                 = outA.ppm;
         outA.ppm                = ppm_old -((4.65-4.68) + 4.68 -centreFreq); % sim_readout used 4.65, override ppm scale from 4.65 to 3.0, % scnh
-        
-    case 'MEGA'
-        % For edited sequences, coherence filter and final delay are
-        % executed inside the function:
-        [outA,outB,~,~]         = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,d_Ay,d_By);
-    case {'HERMES', 'HERCULES'}
-        [outA,outB,outC,outD]   = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,d_Ay,d_By,d_Cy,d_Dy);
+    
+    case {'MEGA','HERMES','HERCULES'}
+        switch localization
+            case 'PRESS'
+                if find(strcmp(seq, {'HERMES','HERCULES'}))
+                    [outA,outB,outC,outD]   = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d_Ay,d_By,d_Cy,d_Dy);
+                elseif strcmp(seq, 'MEGA')
+                    [outA,outB,~,~]         = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d_Ay,d_By);
+                end
+            case 'sLASER'
+                if find(strcmp(seq, {'HERMES','HERCULES'}))
+                    [outA,outB,outC,outD]   = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d_Ay,d_By,d_Cy,d_Dy);
+                elseif strcmp(seq, 'MEGA')
+                    [outA,outB,~,~]         = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d_Ay,d_By);
+                end
+        end
         
 end
 
@@ -380,7 +397,7 @@ end
 % end
 
 %Nested Function #2
-function [d1,d2,d3,d4] = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit)
+function [d1,d2,d3,d4] = sim_megapress_shaped_ultrafast_edit1(seq, d_A, H, delays, Qedit, metab)
                 
 % This is the second phase of MEGA-PRESS (immediately after the first
 % refocusing pulse)
@@ -392,7 +409,7 @@ fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(2));
 % sub-experiment:
 d_out1  = apply_propagator_edit(d_A, H, Qedit{1});
 d_out2  = apply_propagator_edit(d_A, H, Qedit{2});
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d_out3  = apply_propagator_edit(d_A, H, Qedit{3});
     d_out4  = apply_propagator_edit(d_A, H, Qedit{4});
 end
@@ -401,7 +418,7 @@ fprintf('Simulating %s: Applying editing pulse. \n', metab);
 % Apply the coherence pathway filter
 d1      = sim_apply_pfilter(d_out1, H, +1);
 d2      = sim_apply_pfilter(d_out2, H, +1);
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d3      = sim_apply_pfilter(d_out3, H, +1);                                      %Apply pfilter
     d4      = sim_apply_pfilter(d_out4, H, +1);                                      %Apply pfilter
 end
@@ -410,7 +427,7 @@ fprintf('Simulating %s: Applying coherence pathway filter (+1). \n', metab);
 % Evolve
 d1      = sim_evolve(d1, H, delays(3)/1000);                             %Evolve by delays(3)
 d2      = sim_evolve(d2, H, delays(3)/1000);                             %Evolve by delays(3)
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d3      = sim_evolve(d3, H, delays(3)/1000);                             %Evolve by delays(3)
     d4      = sim_evolve(d4, H, delays(3)/1000);                             %Evolve by delays(3)
 elseif strcmp(seq, 'MEGA')
@@ -423,12 +440,12 @@ fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(3));
 end
 
 %Nested Function #3
-function [d_out1,d_out2,d_out3,d_out4] = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc,d1,d2,d3,d4)
+function [d_out1,d_out2,d_out3,d_out4] = sim_megapress_shaped_ultrafast_Ref2(seq,H,Qrefoc,metab,d1,d2,d3,d4)
 
 %CONTINUE PULSE SEQUENCE************
 d_out1   = apply_propagator_refoc(d1, H, Qrefoc);
 d_out2   = apply_propagator_refoc(d2, H, Qrefoc);
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d_out3   = apply_propagator_refoc(d3, H, Qrefoc);
     d_out4   = apply_propagator_refoc(d4, H, Qrefoc);
 elseif strcmp(seq, 'MEGA')
@@ -440,7 +457,7 @@ fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
 %SEND IT TO THE TAIL OF THE SEQUENCE**************
 end
 
-function [out1,out2,out3,out4] = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,d1,d2,d3,d4)
+function [out1,out2,out3,out4] = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d1,d2,d3,d4)
 
 % This is the final phase of MEGA-PRESS (immediately after the second
 % refocusing pulse)
@@ -648,18 +665,21 @@ end
 
 
 %Nested Function #2
-function [d1,d2,d3,d4] = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qrefoc, Qedit)
+function [d1,d2,d3,d4] = sim_megaslaser_shaped_ultrafast_edit1(seq, d, H, delays, Qrefoc, Qedit, metab, x_pos)
 
 % For MEGA-sLASER, we have to start with the first pulse of the refocusing
-% pulse pair
+% pulse pair, followed by the first editing pulse, then the second pulse of
+% the refocusing pair. After each pulse, we apply the coherence pathway
+% filter.
 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
 fprintf('Simulating %s: Applying coherence pathway filter (+1). \n', metab);
 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(2));
 fprintf('Simulating %s: Applying editing pulse. \n', metab);
-fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
+fprintf('Simulating %s: Applying coherence pathway filter (+1). \n', metab);
 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(3));
 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
-fprintf('Simulating %s: Applying coherence pathway filter (+1). \n', metab);
+fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
+fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(4));
 parfor X=1:length(x_pos)
     % for X=1:length(x_pos)
     % First 180
@@ -668,25 +688,26 @@ parfor X=1:length(x_pos)
     d_temp     = sim_apply_pfilter(d_temp,H,+1);
     % Let second delay pass
     d_temp     = sim_evolve(d_temp, H, delays(2)/1000);
+    
     % Now, we're splitting up the density matrix: one for each editing
     % sub-experiment:
     d_tempA  = apply_propagator_edit(d_temp, H, Qedit{1});
     d_tempB  = apply_propagator_edit(d_temp, H, Qedit{2});
-    if strcmp(seq, ['HERMES', 'HERCULES'])
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
         d_tempC  = apply_propagator_edit(d_temp, H, Qedit{3});
         d_tempD  = apply_propagator_edit(d_temp, H, Qedit{4});
     end
     % Apply the coherence pathway filter
-    d_tempA      = sim_apply_pfilter(d_tempA, H, -1);
-    d_tempB      = sim_apply_pfilter(d_tempB, H, -1);
-    if strcmp(seq, ['HERMES', 'HERCULES'])
-        d_tempC      = sim_apply_pfilter(d_tempC, H, -1);
-        d_tempD      = sim_apply_pfilter(d_tempD, H, -1);
+    d_tempA      = sim_apply_pfilter(d_tempA, H, +1);
+    d_tempB      = sim_apply_pfilter(d_tempB, H, +1);
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
+        d_tempC      = sim_apply_pfilter(d_tempC, H, +1);
+        d_tempD      = sim_apply_pfilter(d_tempD, H, +1);
     end
     % Let third delay pass
     d_tempA      = sim_evolve(d_tempA, H, delays(3)/1000);                             %Evolve by delays(3)
     d_tempB      = sim_evolve(d_tempB, H, delays(3)/1000);                             %Evolve by delays(3)
-    if strcmp(seq, ['HERMES', 'HERCULES'])
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
         d_tempC      = sim_evolve(d_tempC, H, delays(3)/1000);                             %Evolve by delays(3)
         d_tempD      = sim_evolve(d_tempD, H, delays(3)/1000);                             %Evolve by delays(3)
     elseif strcmp(seq, 'MEGA')
@@ -697,18 +718,17 @@ parfor X=1:length(x_pos)
     % Second 180
     d_tempA  = apply_propagator_refoc(d_tempA, H, Qrefoc{X});
     d_tempB  = apply_propagator_refoc(d_tempB, H, Qrefoc{X});
-    if strcmp(seq, ['HERMES', 'HERCULES'])
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
         d_tempC  = apply_propagator_refoc(d_tempC, H, Qrefoc{X});
         d_tempD  = apply_propagator_refoc(d_tempD, H, Qrefoc{X});
     end
-    d_temp     = apply_propagator_refoc(d_temp, H, Qrefoc{X});
     
     % Coherence pathway filter (+1)
-    d_tempA      = sim_apply_pfilter(d_tempA, H, +1);
-    d_tempB      = sim_apply_pfilter(d_tempB, H, +1);
-    if strcmp(seq, ['HERMES', 'HERCULES'])
-        d_tempC      = sim_apply_pfilter(d_tempC, H, +1);
-        d_tempD      = sim_apply_pfilter(d_tempD, H, +1);
+    d_tempA      = sim_apply_pfilter(d_tempA, H, -1);
+    d_tempB      = sim_apply_pfilter(d_tempB, H, -1);
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
+        d_tempC      = sim_apply_pfilter(d_tempC, H, -1);
+        d_tempD      = sim_apply_pfilter(d_tempD, H, -1);
     end
     
     d_tempA_out{X}  = d_tempA;
@@ -720,86 +740,127 @@ end
 % Calculate average density matrix
 d1=struct([]);
 d2=struct([]);
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d3=struct([]);
     d4=struct([]);
 end
 for X=1:length(x_pos)
     d1        = sim_dAdd(d1,d_tempA_out{X});
     d2        = sim_dAdd(d2,d_tempB_out{X});
-    if strcmp(seq, ['HERMES', 'HERCULES'])
+    if find(strcmp(seq, {'HERMES','HERCULES'}))
         d3        = sim_dAdd(d3,d_tempC_out{X});
         d4        = sim_dAdd(d4,d_tempD_out{X});
     end
 end
-                
+
+% Let fourth delay (second 180 to next first 180)
+d1      = sim_evolve(d1, H, delays(4)/1000); 
+d2      = sim_evolve(d2, H, delays(4)/1000); 
+if find(strcmp(seq, {'HERMES','HERCULES'}))
+    d3      = sim_evolve(d3, H, delays(4)/1000);
+    d4      = sim_evolve(d4, H, delays(4)/1000);
+elseif strcmp(seq, 'MEGA')
+    d3      = 0;
+    d4      = 0;
+end
+
 %SEND IT TO THE NEXT DIRECTION**************
 end
 
 %Nested Function #3
-function [d_out1,d_out2,d_out3,d_out4] = sim_megaslaser_shaped_ultrafast_Ref2(seq,H,Qrefoc,d1,d2,d3,d4)
-
+function [d_out1,d_out2,d_out3,d_out4] = sim_megaslaser_shaped_ultrafast_Ref2(seq,H,Qrefoc,metab,delays,d1,d2,d3,d4)
 %CONTINUE PULSE SEQUENCE************
+% Play the second pair of refocusing pulses right after one
+% another. The second editing pulse comes between the
+% second refocusing module and the readout.
+
+% First of the paired refocusing pulses
+fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
 d_out1   = apply_propagator_refoc(d1, H, Qrefoc);
 d_out2   = apply_propagator_refoc(d2, H, Qrefoc);
-if strcmp(seq, ['HERMES', 'HERCULES'])
+if find(strcmp(seq, {'HERMES','HERCULES'}))
     d_out3   = apply_propagator_refoc(d3, H, Qrefoc);
     d_out4   = apply_propagator_refoc(d4, H, Qrefoc);
-elseif strcmp(seq, 'MEGA')
-    d_out3   = 0;
-    d_out4   = 0;
 end
+
+% Coherence pathway filter (-1)
+fprintf('Simulating %s: Applying coherence pathway filter (+1). \n', metab);
+d_out1   = sim_apply_pfilter(d_out1, H, +1);
+d_out2   = sim_apply_pfilter(d_out2, H, +1);
+if find(strcmp(seq, {'HERMES','HERCULES'}))
+    d_out3   = sim_apply_pfilter(d_out3, H, +1);
+    d_out4   = sim_apply_pfilter(d_out4, H, +1);
+end
+
+% Let fifth delay (first 180 to second 180) pass
+fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(5));
+d_out1      = sim_evolve(d_out1, H, delays(5)/1000); 
+d_out2      = sim_evolve(d_out2, H, delays(5)/1000); 
+if find(strcmp(seq, {'HERMES','HERCULES'}))
+    d_out3      = sim_evolve(d_out3, H, delays(5)/1000);
+    d_out4      = sim_evolve(d_out4, H, delays(5)/1000);
+end
+
+% Second of the paired refocusing pulses
 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
+d_out1   = apply_propagator_refoc(d_out1, H, Qrefoc);
+d_out2   = apply_propagator_refoc(d_out2, H, Qrefoc);
+if find(strcmp(seq, {'HERMES','HERCULES'}))
+    d_out3   = apply_propagator_refoc(d_out3, H, Qrefoc);
+    d_out4   = apply_propagator_refoc(d_out4, H, Qrefoc);
+end
+
+% Coherence pathway filter (+1)
+fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
+d_out1   = sim_apply_pfilter(d_out1, H, -1);
+d_out2   = sim_apply_pfilter(d_out2, H, -1);
+if find(strcmp(seq, {'HERMES','HERCULES'}))
+    d_out3   = sim_apply_pfilter(d_out3, H, -1);
+    d_out4   = sim_apply_pfilter(d_out4, H, -1);
+end
 
 %SEND IT TO THE TAIL OF THE SEQUENCE**************
 end
 
-function [out1,out2,out3,out4] = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,d1,d2,d3,d4)
+function [out1,out2,out3,out4] = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,d1,d2,d3,d4)
 
 % This is the final phase of MEGA-PRESS (immediately after the second
 % refocusing pulse)
-% Apply the coherence pathway filter
-d1       = sim_apply_pfilter(d1, H, -1);
-d2       = sim_apply_pfilter(d2, H, -1);
-if ~strcmp(seq, 'MEGA')
-    d3       = sim_apply_pfilter(d3, H, -1);
-    d4       = sim_apply_pfilter(d4, H, -1);
-end
-fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
 
-% Let the fourth delay pass (between second refocusing and second editing pulse)
-d1       = sim_evolve(d1, H, delays(4)/1000);
-d2       = sim_evolve(d2, H, delays(4)/1000);
+% Let the sixth delay pass (between second refocusing and second editing pulse)
+fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(6));
+d1       = sim_evolve(d1, H, delays(6)/1000);
+d2       = sim_evolve(d2, H, delays(6)/1000);
 if ~strcmp(seq, 'MEGA')
-    d3       = sim_evolve(d3, H, delays(4)/1000);
-    d4       = sim_evolve(d4, H, delays(4)/1000);
+    d3       = sim_evolve(d3, H, delays(6)/1000);
+    d4       = sim_evolve(d4, H, delays(6)/1000);
 end
-fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(4));
 
 % Apply second editing pulse
+fprintf('Simulating %s: Applying editing pulse. \n', metab);
 d_out1   = apply_propagator_edit(d1, H, Qedit{1});
 d_out2   = apply_propagator_edit(d2, H, Qedit{2});
 if ~strcmp(seq, 'MEGA')
     d_out3   = apply_propagator_edit(d3, H, Qedit{3});
     d_out4   = apply_propagator_edit(d4, H, Qedit{4});
 end
-fprintf('Simulating %s: Applying editing pulse. \n', metab);
 
 % Apply the coherence pathway filter
+fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
 d1       = sim_apply_pfilter(d_out1, H,-1);
 d2       = sim_apply_pfilter(d_out2, H,-1);
 if ~strcmp(seq, 'MEGA')
     d3       = sim_apply_pfilter(d_out3, H, -1);
     d4       = sim_apply_pfilter(d_out4, H, -1);
 end
-fprintf('Simulating %s: Applying coherence pathway filter (-1). \n', metab);
 
 % Let the last delay pass (between second editing pulse and readout)
-d1       = sim_evolve(d1, H, delays(5)/1000);                            %Evolve by delays(5)
-d2       = sim_evolve(d2, H, delays(5)/1000);                            %Evolve by delays(5)
+fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(7));
+d1       = sim_evolve(d1, H, delays(7)/1000);
+d2       = sim_evolve(d2, H, delays(7)/1000);
 if ~strcmp(seq, 'MEGA')
-    d3       = sim_evolve(d3, H, delays(5)/1000);                            %Evolve by delays(5)
-    d4       = sim_evolve(d4, H, delays(5)/1000);                            %Evolve by delays(5)
+    d3       = sim_evolve(d3, H, delays(7)/1000);
+    d4       = sim_evolve(d4, H, delays(7)/1000);
 end
 
 % Readout
