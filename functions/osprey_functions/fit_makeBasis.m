@@ -199,7 +199,7 @@ else
 end
 
 % If spectral editing has been performed, do the SUM and DIFF spectra here
-if strcmp(sequence, 'MEGA')
+if strcmp(sequence, 'MEGA') || strcmp(sequence, 'Edited_se_MRSI')
     % Automatic recognition of on/off data based on NAA and water peaks
     switch editTarget
         case 'GABA'
@@ -259,7 +259,6 @@ if strcmp(sequence, 'MEGA')
             if maxA/maxB < 0.1
                 % this means A is on, B is off, indices need to be swapped
                 switchOrder = [2 1];
-            %elseif maxA/maxB > 1
             elseif maxA/maxB > 0.1 % scnh Oct 26, 2021
                 % this means A is off, B is on, indices stay as the are
                 switchOrder = [1 2];
@@ -270,7 +269,7 @@ if strcmp(sequence, 'MEGA')
         case 'PE398'
             range_Ins = [3.8 4.1];
             pts_Ins = BASIS.ppm >= range_Ins(1) & BASIS.ppm <= range_Ins(end);
-            idx_Ins = find(strcmp(buffer.name,'Ins'));
+            idx_Ins = find(strcmp(buffer.name,'mI'));
             maxA = max(real(buffer.specs(pts_Ins,idx_Ins,1)));
             maxB = max(real(buffer.specs(pts_Ins,idx_Ins,2)));
             if maxA/maxB < 0.1
@@ -292,14 +291,25 @@ if strcmp(sequence, 'MEGA')
         if addMMFlag
             switch editTarget
                 case 'GABA'
-                    MM09    = op_gaussianPeak(n,sw,Bo,centerFreq,0.085*hzppm,0.915,3*oneProtonArea/gaussianArea);
+                % GABA-edited data have co-edited MM09 that we need to put
+                % in the DIFF. Therefore loop over metabolite names.
+                % If MM09, then don't subtract the ON and OFF out; instead mimic
+                % the co-edited MM09 signal in the DIFF by just a simple OFF MM09.
+                MM09    = op_gaussianPeak(n,sw,Bo,centerFreq,0.085*hzppm,0.915,3*oneProtonArea/gaussianArea);
                     MM09    = op_dccorr(MM09,'p');
                     if strcmp(buffer.name{rr}, 'MM09')
                         buffer.fids(:,rr,3)      = MM09.fids; % DIFF
                         buffer.specs(:,rr,3)     = MM09.specs;
-                    end                  
+                    else % scnh
+                        buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF % scnh
+                        buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1); % scnh
+                   end                  
                 case 'GSH'
-                    MM12     = op_gaussianPeak(n,sw,Bo,centerFreq,0.07*hzppm,1.20,2*oneProtonArea/gaussianArea);
+                % GSH-edited data have co-edited MM14 and MM12 that we need to put
+                % in the DIFF. Therefore loop over metabolite names.
+                % If one of those, then don't subtract the ON and OFF out; instead mimic
+                % the co-edited signal in the DIFF by just a simple OFF MM14 or MM12.
+                MM12     = op_gaussianPeak(n,sw,Bo,centerFreq,0.07*hzppm,1.20,2*oneProtonArea/gaussianArea);
                     MM12     = op_dccorr(MM12,'p');
                     MM14     = op_gaussianPeak(n,sw,Bo,centerFreq,0.095*hzppm,1.385,2*oneProtonArea/gaussianArea);
                     MM14     = op_dccorr(MM14,'p');
@@ -309,9 +319,20 @@ if strcmp(sequence, 'MEGA')
                     elseif strcmp(buffer.name{rr}, 'MM12')
                         buffer.fids(:,rr,3)      = MM12.fids; % DIFF
                         buffer.specs(:,rr,3)     = MM12.specs;
+                    else
+                        buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF
+                        buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1);
                     end
+                case 'PE322'
+                % PE-edited data 
+                    buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF
+                    buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1);   
                 case 'PE398'
-                    MM12     = op_gaussianPeak(n,sw,Bo,centerFreq,0.07*hzppm,1.20,2*oneProtonArea/gaussianArea);
+                % PE-edited data  have co-edited MM14 and MM12 that we need to put
+                % in the DIFF. Therefore loop over metabolite names.
+                % If one of those, then don't subtract the ON and OFF out; instead mimic
+                % the co-edited signal in the DIFF by just a simple OFF MM14 or MM12.
+                MM12     = op_gaussianPeak(n,sw,Bo,centerFreq,0.07*hzppm,1.20,2*oneProtonArea/gaussianArea);
                     MM12     = op_dccorr(MM12,'p');
                     MM14     = op_gaussianPeak(n,sw,Bo,centerFreq,0.095*hzppm,1.385,2*oneProtonArea/gaussianArea);
                     MM14     = op_dccorr(MM14,'p');
@@ -321,10 +342,14 @@ if strcmp(sequence, 'MEGA')
                     elseif strcmp(buffer.name{rr}, 'MM12')
                         buffer.fids(:,rr,3)      = MM12.fids; % DIFF
                         buffer.specs(:,rr,3)     = MM12.specs;
-                    end                
-            end
-            buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF %scnh
-            buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1); %scnh
+                    else
+                    buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF
+                    buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1);  
+                    end
+                case 'Lac'
+                    buffer.fids(:,rr,3)      = buffer.fids(:,rr,2) - buffer.fids(:,rr,1); % DIFF %scnh
+                    buffer.specs(:,rr,3)     = buffer.specs(:,rr,2) - buffer.specs(:,rr,1); %scnh
+                end
             buffer.fids(:,rr,4)      = buffer.fids(:,rr,2) + buffer.fids(:,rr,1); % SUM %scnh
             buffer.specs(:,rr,4)     = buffer.specs(:,rr,2) + buffer.specs(:,rr,1); %scnh
         end
@@ -401,7 +426,7 @@ if strcmp(sequence, 'MEGA')
         end % ~addMMFlag
     end
     
-elseif strcmp(sequence, 'HERMES') || strcmp(sequence, 'HERCULES')
+elseif strcmp(sequence, 'HERMES') || strcmp(sequence, 'HERCULES') || strcmp(sequence, 'HERMES_GABA_GSH_EtOH')
     % Determine maximum signal intensities for water and NAA in each
     % sub-spectrum.
     range_NAA = [1.9 2.1];
@@ -488,6 +513,10 @@ elseif strcmp(sequence, 'HERMES') || strcmp(sequence, 'HERCULES')
             end
             buffer.fids(:,rr,7)      = buffer.fids(:,rr,1) + buffer.fids(:,rr,3) + buffer.fids(:,rr,2) + buffer.fids(:,rr,4); % SUM
             buffer.specs(:,rr,7)     = buffer.specs(:,rr,1) + buffer.specs(:,rr,3) + buffer.specs(:,rr,2) + buffer.specs(:,rr,4);
+            if strcmp(sequence, 'HERMES_GABA_GSH_EtOH')
+                buffer.fids(:,rr,8)      = buffer.fids(:,rr,2) + buffer.fids(:,rr,3) - buffer.fids(:,rr,1) - buffer.fids(:,rr,4); % DIFF3 (EtOH) % SCNH
+                buffer.specs(:,rr,8)     = buffer.specs(:,rr,2) + buffer.specs(:,rr,3) - buffer.specs(:,rr,1) - buffer.specs(:,rr,4);  % SCNH
+            end
         end
         if ~addMMFlag
             buffer.fids(:,rr,5)      = buffer.fids(:,rr,2) + buffer.fids(:,rr,4) - buffer.fids(:,rr,1) - buffer.fids(:,rr,3); % DIFF1 (GABA)
@@ -496,6 +525,10 @@ elseif strcmp(sequence, 'HERMES') || strcmp(sequence, 'HERCULES')
             buffer.specs(:,rr,6)     = buffer.specs(:,rr,3) + buffer.specs(:,rr,4) - buffer.specs(:,rr,1) - buffer.specs(:,rr,2);
             buffer.fids(:,rr,7)      = buffer.fids(:,rr,1) + buffer.fids(:,rr,3) + buffer.fids(:,rr,2) + buffer.fids(:,rr,4); % SUM
             buffer.specs(:,rr,7)     = buffer.specs(:,rr,1) + buffer.specs(:,rr,3) + buffer.specs(:,rr,2) + buffer.specs(:,rr,4);
+            if strcmp(sequence, 'HERMES_GABA_GSH_EtOH')
+                buffer.fids(:,rr,8)      = buffer.fids(:,rr,2) + buffer.fids(:,rr,3) - buffer.fids(:,rr,1) - buffer.fids(:,rr,4); % DIFF3 (EtOH) % SCNH
+                buffer.specs(:,rr,8)     = buffer.specs(:,rr,2) + buffer.specs(:,rr,3) - buffer.specs(:,rr,1) - buffer.specs(:,rr,4);      % SCNH
+            end
         end
     end
 
