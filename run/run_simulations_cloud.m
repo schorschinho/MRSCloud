@@ -134,7 +134,7 @@ MRS_opt.lw             = simOpts.lineBroadening;    % Exponential linebroadening
 MRS_opt.save_dir       = simOpts.save_dir;
 MRS_opt.outputFile     = simOpts.outputFile;
 if ~exist(MRS_opt.save_dir, 'dir')
-       mkdir(MRS_opt.save_dir)
+    mkdir(MRS_opt.save_dir)
 end
 delete([MRS_opt.save_dir, '/*']);
 
