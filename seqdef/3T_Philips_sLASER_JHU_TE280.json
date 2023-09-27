@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T Philips sLASER JHU TE280",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "sLASER",
+    "implementation": "JHU",
+    "TE": 280,
+    "pulseTimings": [6.433, 138.2127, 143.7926, 152.0129],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "Philips_GOIA_WURST_100pts.mat",
+    "refocDuration": 4,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

@@ -19,6 +19,9 @@ seq             = MRS_opt.seq;             % Options: UnEdited/MEGA/HERMES/HERCU
 localization    = MRS_opt.localization;    % Options: PRESS/sLASER/STEAM
 implementation  = MRS_opt.implementation;  % Options: JHU/JHU-Universal/Stock/Utrecht/WIP/...
 TE              = MRS_opt.TE;              % Echo time
+if isfield(MRS_opt, 'TM')
+    TM          = MRS_opt.TM;              % Mixing time (only for STEAM)
+end
 refocWaveform   = MRS_opt.refocWaveform;   % Name of the file containing the refocusing pulse waveform
 refocDuration   = MRS_opt.refocDuration;   % Duration of the refocusing pulse in ms
 refocFlipAngle  = MRS_opt.refocFlipAngle;  % Flip angle of the refocusing pulse in degrees
@@ -53,21 +56,21 @@ end
 % Load refocusing waveform
 switch refocWaveform
     case 'gtst1203_sp.pta'
-        refRF     = io_loadRFwaveform(refocWaveform,'ref',0);
+        refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
         % refocDuration     = 6.89;
         % refRF.tbw = 1.412*refocDuration; %BW50 (kHz) * dur (ms)%1.354
         refRF=rf_resample(refRF,100);
-    case 'orig_refoc_mao_100_4.pta'
-        refRF     = io_loadRFwaveform(refocWaveform,'ref',0);
+    case {'orig_refoc_mao_100_4.pta', 'orig_refoc_mao_400_4.pta', 'hypsec_500_25600.pta'}
+        refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
         %refocDuration     = 4.4;
         %refRF.tbw = 1.31*refocDuration;  %BW50 (kHz) * dur (ms)
     case 'GE_rfa_3.9ms.pta'
-        refRF     = io_loadRFwaveform(refocWaveform,'ref',0);
+        refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
         %refocDuration     = 5.2;
         %refRF.tbw = 1.11*refocDuration;  %BW50 (kHz) * dur (ms)
         refRF=rf_resample(refRF,100);
     case 'univ_eddenrefo.pta'
-        refRF     = io_loadRFwaveform(refocWaveform,'ref',0);
+        refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
         %refocDuration     = 7.0;
         %refRF.tbw = 1.342*refocDuration; %BW50 (kHz) * dur (ms)
     case 'Philips_GOIA_WURST_100pts.mat'
@@ -88,7 +91,12 @@ switch refocWaveform
         %refRF.isGM = 1; 
         refRF.tthk = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
     case 'FOCI.nmrw'
-        refRF      = io_loadRFwaveform(refocWaveform,'ref',0);
+        refRF      = io_loadRFwaveform(refocWaveform,'ref', 0);
+    case 'orig_spredrex.pta'
+        % For STEAM
+        refRF      = io_loadRFwaveform(refocWaveform,'exc', 0, 0.85);
+    case 'GE_WURST_GOIA.txt'
+        refRF = io_loadRFwaveform(refocWaveform, 'inv', 0, 0);
 
 end
 MRS_opt.refRF       = refRF;
@@ -156,7 +164,7 @@ if isfield(MRS_opt, 'pulseTimings')
         switch seq
             case 'UnEdited'
                 switch localization
-                    case 'PRESS'
+                    case {'PRESS', 'STEAM'}
                         delays(1)=taus(1)-refocDuration/2;
                         delays(2)=taus(2)-refocDuration;
                         delays(3)=taus(3)-refocDuration/2;
@@ -204,7 +212,7 @@ if isfield(MRS_opt, 'pulseTimings')
         end
         
         % Sanity check
-        assert(TE - sum(delays) + totalPulseDuration < TE/1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
+        assert(TE - sum(delays) - totalPulseDuration < TE*1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
         
         % Calculate sub-echo times
         TE1             = 2*taus(1);
@@ -230,7 +238,13 @@ else
                         taus = [TE1/2 (TE1/2 + TE2/2) (TE2/2)];
                         delays(1)=taus(1)-refocDuration/2;
                         delays(2)=taus(2)-refocDuration;
-                        delays(3)=TE-refocDuration/2;
+                        delays(3)=taus(3)-refocDuration/2;
+                        % calculate total pulse duration for debugging
+                        totalPulseDuration = 2*refocDuration;
+
+                        % Sanity check
+                        assert(TE - sum(delays) - totalPulseDuration < TE*1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
+
                     case 'sLASER'
                         % Don't know any better for now than to guess here
                         tau1=(TE/4)/2;
@@ -239,24 +253,48 @@ else
                         tau4=TE/4;
                         tau5=(TE/4)/2;
                         taus = [tau1,tau2,tau3,tau4,tau5];
-                        
+                        % calculate total pulse duration for debugging
+                        totalPulseDuration = 4*refocDuration;
+
                         delays=zeros(size(taus));
                         delays(1)=taus(1)-(refocDuration/2);
                         delays(2)=taus(2)-refocDuration;
                         delays(3)=taus(3)-refocDuration;
                         delays(4)=taus(4)-refocDuration;
                         delays(5)=taus(5)-(refocDuration/2);
+
+                        % Sanity check
+                        assert(TE - sum(delays) - totalPulseDuration < TE*1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
+
+                    case 'STEAM'
+                        % In a previous version of the code, 'taus' was
+                        % defined as the set of sub-echo times for PRESS.
+                        % It should *always* be the set of time difference between
+                        % phase centers of successive pulses instead.
+                        taus = [TE/2 TM TE/2];
+                        delays(1)=taus(1)-refocDuration/2;
+                        delays(2)=taus(2)-refocDuration;
+                        delays(3)=taus(3)-refocDuration/2;
+                        % calculate total pulse duration for debugging
+                        totalPulseDuration = 2*refocDuration;
+
+                        % Sanity check
+                        assert((TE+TM) - sum(delays) - totalPulseDuration < (TE+TM)*1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with sum of specified echo time (%d ms) and mixing time (%d ms)!', sum(delays) + totalPulseDuration, TE, TM);
+
+
                 end
+
+
 
                 if sum(delays<0)
                     error(['ERROR! The following taus are too short: ' num2str(find(delays<0)) '.']);
                 end
-                if taus(1)<MRS_opt.refTp/1000
-                    error('ERROR:  Echo-time 1 cannot be less than duration of refocusing pulse! ABORTING!!');
-                end
-                if taus(2)<MRS_opt.refTp/1000
-                    error('ERROR:  Echo-time 2 cannot be less than duration of refocusing pulse! ABORTING!!');
-                end
+%                 if taus(1)<refocDuration
+%                     error('ERROR:  Echo-time 1 cannot be less than duration of refocusing pulse! ABORTING!!');
+%                 end
+%                 if taus(2)<refocDuration
+%                     error('ERROR:  Echo-time 2 cannot be less than duration of refocusing pulse! ABORTING!!');
+%                 end
                 
             case {'MEGA','HERMES','HERCULES'}
                 
@@ -282,6 +320,12 @@ else
                 delays(4) = taus(4)-(refocDuration/2+maxEditDuration/2);
                 delays(5) = taus(5)-(maxEditDuration/2);
                 
+                % calculate total pulse duration for debugging
+                totalPulseDuration = 2*refocDuration + 2*maxEditDuration;
+
+                 % Sanity check
+                assert(TE - sum(delays) - totalPulseDuration < TE*1e-6, 'sum of total pulse durations and total delays (%d ms) does not agree with specified echo time (%d ms)!', sum(delays) + totalPulseDuration, TE);
+
                 if sum(delays<0)
                     error(['ERROR! The following taus are too short: ' num2str(find(delays<0)) '.']);
                 end
@@ -330,9 +374,20 @@ fprintf('Spectral width (Hz): %d\n', MRS_opt.sw);
 % Create the propagators for the refocusing pulse ONLY in the X direction with an assumption x=y, i.e., the voxel is isotropic
 parfor X=1:length(MRS_opt.x)  %Use this if you do have the MATLAB parallel processing toolbox
     % Input arguments: (H,RF,Tp,flipAngle,phase,dfdx,grad)
-    [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRF, refocDuration, refocFlipAngle, 0, MRS_opt.y(X), MRS_opt.Gx);
+    switch localization
+        case 'STEAM'
+            refRFreversed  = rf_timeReverse(refRF);
+            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRF, refocDuration, refocFlipAngle, 0, MRS_opt.y(X), MRS_opt.Gx);
+            [Qrefoc2{X}]  = calc_shapedRF_propagator_refoc(H, refRFreversed, refocDuration, refocFlipAngle, 180, MRS_opt.y(X), MRS_opt.Gx);
+        otherwise
+            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRF, refocDuration, refocFlipAngle, 0, MRS_opt.y(X), MRS_opt.Gx);
+    end
 end
 MRS_opt.Qrefoc = Qrefoc;
+if exist('Qrefoc2')
+    MRS_opt.Qrefoc2 = Qrefoc2;
+end
+
 
 % Create the propagators for the editing pulses
 if find(strcmpi(seq, {'MEGA', 'HERMES', 'HERCULES'}))

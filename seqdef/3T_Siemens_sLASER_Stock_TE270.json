@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T Siemens sLASER Stock TE270",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "sLASER",
+    "implementation": "Stock",
+    "TE": 270,
+    "pulseTimings": [4.275, 10.725, 16.575, 145.125],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "hypsec_500_25600.pta",
+    "refocDuration": 4.75,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

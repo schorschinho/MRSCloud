@@ -7,6 +7,7 @@
     "TE": 35,
     "TE1": 16.3,
     "pulseOrder": ["r", "r"],
+    "cohPWOrder": [-1, 1, -1],
     "refocWaveform": "gtst1203_sp.pta",
     "refocDuration": 6.89,
     "flipAngle": 180,
@@ -15,5 +16,5 @@
     "editFreqs": null,
     "editDurations": null,
     "editWaveform": null,
-    "editFlipAngle": null,
+    "editFlipAngle": null
 }

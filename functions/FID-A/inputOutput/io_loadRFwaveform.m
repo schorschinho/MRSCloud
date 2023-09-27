@@ -30,14 +30,21 @@
 %             a pulse that does not have an exact flip angle of 90 or 180 
 %             degrees (Thanks to Eric Plitman for help with this feature).  
 % f0        = centre frequency of the rf pulse [Hz].  Optional. Default=0.
+% rfCentre  = phase centre of the pulse (as a fraction of total pulse
+%             duration, i.e., needs to be between 0 and 1)
+%             if rfCentre = 'estimate', this function will attempt to
+%             estimate the phase center!
 %
 % OUTPUTS:
 % RF_struct = RF pulse waveform in FID-A rf pulse structure format.
 
-function RF_struct=io_loadRFwaveform(filename,type,f0)
+function RF_struct=io_loadRFwaveform(filename,type,f0,rfCentre)
 
-if nargin<3
-    f0=0;
+if nargin<4
+    rfCentre = 0.5; % assume symmetric pulse
+    if nargin<3
+        f0=0;
+    end
 end
 
 if isnumeric(type)
@@ -218,6 +225,18 @@ elseif isnumeric(type)
     bw=sc(index(end))-sc(index(1));  %Now find the bandwidth at that point ("Full width at half max").
 end
 
+if strcmpi(rfCentre, 'estimate')
+    %finally, try to estimate the centre point of the RF pulse 'rfCentre'.
+    %This is a number between 0 and 1 that indicates where the peak of the RF
+    %amplitude waveform occurs.  If rfCentre = 0.5, then the pulse is symmetric.
+    %If rfCentre<0.5 then the peak occurs near the beginning of the pulse (i.e.
+    %a max phase pulse).  If rfCentre >0.5, then the peak occurs near the end
+    %of the pulse (i.e. min phase pulse).
+    maxIndex=find(rf(:,2)==max(rf(:,2)));
+    rfCentre=mean(maxIndex)/length(rf(:,2));
+    fprintf('Estimated RF phase center to be ... %1.3f \n', rfCentre);
+end
+
 %Now store the output structure;
 RF_struct.waveform=rf;
 RF_struct.type=type;
@@ -233,3 +252,4 @@ else
     RF_struct.tthk='N/A - frequency selective pulse';
 end
 RF_struct.tw1=tw1;
+RF_struct.rfCentre=rfCentre;

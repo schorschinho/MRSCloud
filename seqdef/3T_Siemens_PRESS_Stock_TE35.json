@@ -7,7 +7,8 @@
     "TE": 35,
     "TE1": 16.4,
     "pulseOrder": ["r", "r"],
-    "refocWaveform": "orig_refoc_mao_100_4.pta",
+    "cohPWOrder": [-1, 1, -1],
+    "refocWaveform": "orig_refoc_mao_400_4.pta",
     "refocDuration": 4.4,
     "flipAngle": 180,
     "mega_or_hadam": "UnEdited",
@@ -15,5 +16,5 @@
     "editFreqs": null,
     "editDurations": null,
     "editWaveform": null,
-    "editFlipAngle": null,
+    "editFlipAngle": null
 }

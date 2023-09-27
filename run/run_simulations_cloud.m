@@ -1,4 +1,4 @@
-function basis = run_simulations_cloud(seqDefJSON, simOptsJSON, metabSetJSON, mmJSON)
+function basis = run_simulations_cloud(save_dir, seqDefJSON, simOptsJSON, metabSetJSON, mmJSON)
 
 % Start timer
 tic;
@@ -7,7 +7,7 @@ tic;
 seqDef  = loadjson(seqDefJSON);
 simOpts = loadjson(simOptsJSON);
 metabSet = loadjson(metabSetJSON);
-if nargin == 4
+if nargin == 5
     mmDef = loadjson(mmJSON);
 else
 end
@@ -23,13 +23,19 @@ if isfield(seqDef, 'pulseTimings')                % Pulse timings (specifying th
         MRS_opt.pulseTimings    = seqDef.pulseTimings; 
 else
     if isfield(seqDef, 'TE1')                     % Time of first echo
-        MRS_opt.TE1    = seqDef.TE1;              
-    else
-        error('Sequence definition needs to contain a vector of pulse timings (pulseTimings) or first sub-echo time (TE1)'); 
+        MRS_opt.TE1    = seqDef.TE1;
+    else 
+        if isfield(seqDef, 'TM')                  % If TM is provided, TE1 = TE
+            MRS_opt.TM  = seqDef.TM;
+            MRS_opt.TE1 = seqDef.TE;
+        else
+            error('Sequence definition needs to contain a vector of pulse timings (pulseTimings), mixing time (TM) or first sub-echo time (TE1)');
+        end
     end
 end
 
 MRS_opt.pulseOrder      = seqDef.pulseOrder;      % Order of pulses (r = refocusing; e = editing);
+MRS_opt.cohPWOrder      = seqDef.cohPWOrder;      % Coherence pathway selection order
 MRS_opt.refocWaveform   = seqDef.refocWaveform;   % Name of the file containing the refocusing pulse waveform
 MRS_opt.refocDuration   = seqDef.refocDuration;   % Duration of the refocusing pulse in ms
 MRS_opt.refocFlipAngle  = seqDef.flipAngle;       % Flip angle of the refocusing pulse in degrees
@@ -96,7 +102,7 @@ end
 MRS_opt.centreFreq     = simOpts.centreFreq;        % Slice-selective carrier frequency ("delta frequency")
 MRS_opt.Npts           = simOpts.samples;           % Number of time-domain samples in the signal
 MRS_opt.sw             = simOpts.spectralWidth;     % Spectral width in Hz
-spatialPoints           = simOpts.spatialPoints;    % Number of spatial points in all directions [x, y, z]
+spatialPoints          = simOpts.spatialPoints;    % Number of spatial points in all directions [x, y, z]
 if length(spatialPoints) == 1
     % If only one value given, assume isotropic simulation
     MRS_opt.nX = spatialPoints;
@@ -131,12 +137,12 @@ else
 end
 
 MRS_opt.lw             = simOpts.lineBroadening;    % Exponential linebroadening applied to the data (in Hz)
-MRS_opt.save_dir       = simOpts.save_dir;
+MRS_opt.save_dir       = save_dir;
 MRS_opt.outputFile     = simOpts.outputFile;
 if ~exist(MRS_opt.save_dir, 'dir')
-    mkdir(MRS_opt.save_dir)
+    mkdir(MRS_opt.save_dir);
 end
-delete([MRS_opt.save_dir, '/*']);
+delete([MRS_opt.save_dir, '/*.*']);
 
 % 3. Add some default metabolites
 defaultMetabs   = {'Cr', 'CrCH2', 'H2O', 'NAA'};
