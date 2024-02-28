@@ -7,6 +7,7 @@
     "TE": 35,
     "pulseTimings": [5.1224, 12.8361, 19.1180, 28.9043],
     "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
     "refocWaveform": "FOCI.nmrw",
     "refocDuration": 5.792,
     "flipAngle": 180,

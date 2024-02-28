@@ -33,6 +33,7 @@ sw             = MRS_opt.sw;
 lw             = MRS_opt.lw;
 taus           = MRS_opt.taus;
 centreFreq     = MRS_opt.centreFreq;
+splitGroups    = MRS_opt.splitGroups;
 
 % Prepare output, set up log statement
 fprintf('Simulating %s ... \n', metab);
@@ -107,18 +108,21 @@ switch localization
                 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(2));
                 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
                 fprintf('Simulating %s: Applying coherence pathway filter (%+d). \n', metab, filt2);
+                fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(3));
                 parfor X=1:length(x_pos)
                     % for X=1:length(x_pos)
                     % First 180
-                    d_temp     = apply_propagator_refoc(d,H,Qrefoc{X});
+                    d_temp     = apply_propagator_refoc(d, H, Qrefoc{X});
                     % Coherence pathway filter (+1)
-                    d_temp     = sim_apply_pfilter(d_temp,H,filt1);
+                    d_temp     = sim_apply_pfilter(d_temp, H, filt1);
                     % Let second delay pass
                     d_temp     = sim_evolve(d_temp, H, delays(2)/1000);
                     % Second 180
                     d_temp     = apply_propagator_refoc(d_temp, H, Qrefoc{X});
                     % Coherence pathway filter (-1)
                     d_temp     = sim_apply_pfilter(d_temp, H, filt2);
+                    % Let third delay pass
+                    d_temp     = sim_evolve(d_temp, H, delays(3)/1000);
                     d_temp2{X}  = d_temp;
                 end
             case {'MEGA','HERMES','HERCULES'}
@@ -142,13 +146,11 @@ switch seq
     case 'UnEdited'
         switch localization
             case 'PRESS'
-                % Nothing happening here. Let the second (PRESS) and third (sLASER) delay pass.
+                % Nothing happening here. Let the second (PRESS) delay pass.
                 d_A = sim_evolve(d_A, H, delays(2)/1000);
                 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(2));
             case 'sLASER'
-                % Let third delay pass
-                d_A = sim_evolve(d_A, H, delays(3)/1000);
-                fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(3));
+                % Nothing happening here.
         end
         
     case {'MEGA','HERMES','HERCULES'}
@@ -206,20 +208,28 @@ switch seq
                 % For sLASER, we have a pair of refocusing pulses
                 filt3 = cohPWOrder(cohPWIdx);
                 cohPWIdx = cohPWIdx + 1;
+                filt4 = cohPWOrder(cohPWIdx);
+                cohPWIdx = cohPWIdx + 1;
                 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
                 fprintf('Simulating %s: Applying coherence pathway filter (%+d). \n', metab, filt3);
                 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(4));
                 fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
+                fprintf('Simulating %s: Applying coherence pathway filter (%+d). \n', metab, filt4);
+                fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(5));
                 parfor Y=1:length(y_pos)
                     % for X=1:length(x_pos)
                     % First 180
                     d_A_temp     = apply_propagator_refoc(d_A, H, Qrefoc{Y});
                     % Coherence pathway filter (+1)
                     d_A_temp     = sim_apply_pfilter(d_A_temp, H, filt3);
-                    % Let second delay pass
+                    % Let fourth delay pass
                     d_A_temp     = sim_evolve(d_A_temp, H, delays(4)/1000);
                     % Second 180
                     d_A_temp     = apply_propagator_refoc(d_A_temp, H, Qrefoc{Y});
+                    % Coherence pathway filter (+1)
+                    d_A_temp     = sim_apply_pfilter(d_A_temp, H, filt4);
+                    % Let fifth delay pass
+                    d_A_temp=sim_evolve(d_A_temp, H, delays(5)/1000);
                     outA_temp{Y}  = d_A_temp;
                 end
         end
@@ -283,27 +293,29 @@ end
 % pfilter-delay-edit-delay-readout
 switch seq
     case 'UnEdited'
-        % Apply coherence pathway filter
-        d_Ay=sim_apply_pfilter(d_Ay, H, cohPWOrder(cohPWIdx));
-        fprintf('Simulating %s: Applying coherence pathway filter (%+d). \n', metab, cohPWOrder(cohPWIdx));
-        cohPWIdx = cohPWIdx + 1;
-        % Let third (PRESS) and fifth(sLASER) delay pass
+        % Let third (PRESS) delay pass
         switch localization
             case {'PRESS', 'STEAM'}
                 d_Ay=sim_evolve(d_Ay, H, delays(3)/1000);
                 fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(3));
             case 'sLASER'
-                d_Ay=sim_evolve(d_Ay, H, delays(5)/1000);
-                fprintf('Simulating %s: Free evolution for %2.5d ms. \n', metab, delays(5));
+                % Nothing happens
         end
         
         % Read out the signal
-        [outA]                  = sim_readout(d_Ay, H, Npts, sw, lw, 90); %Readout along y (90 degree phase);
+        [outA]                  = sim_readout(d_Ay, H, Npts, sw, lw, 90, 'L', splitGroups); %Readout along y (90 degree phase);
         fprintf('Simulating %s: Readout. \n', metab);
         % Shift ppm axis a little
         ppm_old                 = outA.ppm;
         outA.ppm                = ppm_old -((4.65-4.68) + 4.68 -centreFreq); % sim_readout used 4.65, override ppm scale from 4.65 to 3.0, % scnh
-    
+
+%       THIS BELOW IS HOW IT SHOULD BE DONE TO ENSURE THAT PPM AXIS IS CORRECT AND CENTERED ON 4.68 PPM %        
+%         % Shift ppm axis by centreFreq
+%         outA = op_freqshift(outA, (4.65-centreFreq)*outA.txfrq*1e-6);
+%         % Shift f0 from 4.65 to 4.68
+%         outA = op_movef0(outA, 0.03*outA.txfrq*1e-6);
+%       THIS ABOVE IS HOW IT SHOULD BE DONE TO ENSURE THAT PPM AXIS IS CORRECT AND CENTERED ON 4.68 PPM %    
+
     case {'MEGA','HERMES','HERCULES'}
         switch localization
             case 'PRESS'
@@ -365,51 +377,61 @@ switch seq
         outC=op_ampScale(outC,1/voxRatio);
         outD=op_ampScale(outD,1/voxRatio);
 end
+% 
+% % Correct residual DC offset
+% switch seq
+%     case 'UnEdited'
+%         outA = op_dccorr_FID_A(outA,'p');
+%     case 'MEGA'
+%         outA = op_dccorr_FID_A(outA,'p');
+%         outB = op_dccorr_FID_A(outB,'p');
+%     case {'HERMES', 'HERCULES'}
+%         outA = op_dccorr_FID_A(outA,'p');
+%         outB = op_dccorr_FID_A(outB,'p');
+%         outC = op_dccorr_FID_A(outC,'p');
+%         outD = op_dccorr_FID_A(outD,'p');
+% end
 
-% Correct residual DC offset
+% Write metabolite name tags into the output
+metName = determineMetNameString(splitGroups, metab, MRS_opt);
 switch seq
     case 'UnEdited'
-        outA = op_dccorr_FID_A(outA,'p');
-    case 'MEGA'
-        outA = op_dccorr_FID_A(outA,'p');
-        outB = op_dccorr_FID_A(outB,'p');
-    case {'HERMES', 'HERCULES'}
-        outA = op_dccorr_FID_A(outA,'p');
-        outB = op_dccorr_FID_A(outB,'p');
-        outC = op_dccorr_FID_A(outC,'p');
-        outD = op_dccorr_FID_A(outD,'p');
-end
-
-switch seq
-    case 'UnEdited'
-        outA.name=metab;
+        outA.name=metName;
         %save(out_name,'outA');
         save(fullfile(save_dir,out_name),'outA');
     case 'MEGA'
-        outA.name=metab;
-        outB.name=metab;
+        outA.name=metName;
+        outB.name=metName;
         %save(out_name,'outA','outB');
         save(fullfile(save_dir,out_name),'outA','outB');
     case {'HERMES', 'HERCULES'}
-        outA.name=metab;
-        outB.name=metab;
-        outC.name=metab;
-        outD.name=metab;
+        outA.name=metName;
+        outB.name=metName;
+        outC.name=metName;
+        outD.name=metName;
         %save(out_name,'outA','outB','outC','outD');
         save(fullfile(save_dir,out_name),'outA','outB','outC','outD');
 end
 
-%     if ~strcmp(MRS_opt.seq, 'MEGA')
-%         outA.name=metabolite;
-%         outB.name=metabolite;
-%         outC.name=metabolite;
-%         outD.name=metabolite;
-%         save(out_name,'outA','outB','outC','outD');
-%     else
-%         outA.name=metabolite;
-%         outB.name=metabolite;
-%         save(out_name,'outA','outB');
-%     end
+end
+
+% Nested Function #1, determine whether the metabolite name tag stored
+% within the outputs is the whole metabolite (in case the groups are not
+% split) or the moiety name (in case the groups are split)
+function metName = determineMetNameString(splitGroups, metab, MRS_opt)
+
+% Are the groups split?
+if splitGroups % yes
+
+    % assemble a cell
+    nGroups = length(MRS_opt.sys);
+    for rr = 1:nGroups
+        metName{rr} = MRS_opt.sys(rr).name;
+    end
+
+else % no
+    metName = metab;
+end
 
 end
 
@@ -493,7 +515,7 @@ fprintf('Simulating %s: Applying refocusing pulse. \n', metab);
 %SEND IT TO THE TAIL OF THE SEQUENCE**************
 end
 
-function [cohPWIdx,out1,out2,out3,out4] = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,cohPWOrder,cohPWIdx,d1,d2,d3,d4)
+function [cohPWIdx,out1,out2,out3,out4] = sim_megapress_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,splitGroups,seq,taus,metab,cohPWOrder,cohPWIdx,d1,d2,d3,d4)
 
 % This is the final phase of MEGA-PRESS (immediately after the second
 % refocusing pulse)
@@ -544,11 +566,11 @@ if ~strcmp(seq, 'MEGA')
 end
 
 % Readout
-[out1,~] = sim_readout(d1, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
-[out2,~] = sim_readout(d2, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
+[out1,~] = sim_readout(d1, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
+[out2,~] = sim_readout(d2, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
 if ~strcmp(seq, 'MEGA')
-    [out3,~] = sim_readout(d3, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
-    [out4,~] = sim_readout(d4, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
+    [out3,~] = sim_readout(d3, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
+    [out4,~] = sim_readout(d4, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
 else
     out3     = 0;
     out4     = 0;
@@ -635,6 +657,11 @@ out2.flags.downsampled=0;
 out2.flags.isISIS=0;
 out2.seq = char(seq); % scnh
 
+if splitGroups
+    out1.dims.extras = 2;
+    out2.dims.extras = 2;
+end
+
 if ~strcmp(seq, 'MEGA') && ~strcmp(seq, 'UnEdited')
     out3.sz=size(out3.specs);
     out3.date=date;
@@ -688,6 +715,11 @@ if ~strcmp(seq, 'MEGA') && ~strcmp(seq, 'UnEdited')
     out4.flags.isISIS=0;
     out4.seq = char(seq); % scnh
     
+    if splitGroups
+        out3.dims.extras = 2;
+        out4.dims.extras = 2;
+    end
+
 end
 
 end
@@ -860,7 +892,7 @@ end
 %SEND IT TO THE TAIL OF THE SEQUENCE**************
 end
 
-function [out1,out2,out3,out4] = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,seq,taus,metab,cohPWOrder,cohPWIdx,d1,d2,d3,d4)
+function [out1,out2,out3,out4] = sim_megaslaser_shaped_ultrafast_readout(H,delays,Qedit,Npts,sw,lw,centreFreq,splitGroups,seq,taus,metab,cohPWOrder,cohPWIdx,d1,d2,d3,d4)
 
 % This is the final phase of MEGA-PRESS (immediately after the second
 % refocusing pulse)
@@ -902,11 +934,11 @@ if ~strcmp(seq, 'MEGA')
 end
 
 % Readout
-[out1,~] = sim_readout(d1, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
-[out2,~] = sim_readout(d2, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
+[out1,~] = sim_readout(d1, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
+[out2,~] = sim_readout(d2, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
 if ~strcmp(seq, 'MEGA')
-    [out3,~] = sim_readout(d3, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
-    [out4,~] = sim_readout(d4, H, Npts, sw, lw, 90);            %Readout along y (90 degree phase);
+    [out3,~] = sim_readout(d3, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
+    [out4,~] = sim_readout(d4, H, Npts, sw, lw, 90, 'L', splitGroups);            %Readout along y (90 degree phase);
 else
     out3     = 0;
     out4     = 0;
@@ -993,6 +1025,11 @@ out2.flags.downsampled=0;
 out2.flags.isISIS=0;
 out2.seq = char(seq); % scnh
 
+if splitGroups
+    out1.dims.extras = 2;
+    out2.dims.extras = 2;
+end
+
 if ~strcmp(seq, 'MEGA') && ~strcmp(seq, 'UnEdited')
     out3.sz=size(out3.specs);
     out3.date=date;
@@ -1045,7 +1082,12 @@ if ~strcmp(seq, 'MEGA') && ~strcmp(seq, 'UnEdited')
     out4.flags.downsampled=0;
     out4.flags.isISIS=0;
     out4.seq = char(seq); % scnh
-    
+   
+    if splitGroups
+        out3.dims.extras = 2;
+        out4.dims.extras = 2;
+    end
+
 end
 
 end

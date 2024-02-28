@@ -47,81 +47,120 @@ gamma=42577000;
 
 %Determine whether the input argument RF is the filename of a .pta or .RF
 %file to read in or a RF pulse definition structure, and act accordingly.
-% if isstr(RF)
-%     if flipAngle<=110
-%         type='exc'
-%     else
-%         type='inv'
-%     end
-%     if RF(end-3:end)=='.pta'
-%         if exist(RF)
-%             RF_struct=io_loadRFwaveform(RF,type);
-%         else
-%             error('ERROR:  RF pulse file not found! ');
-%         end
-%     elseif RF(end-2:end)=='.RF'
-%         if exist(RF)
-%             RF_struct=io_loadRFwaveform(RF,type);
-%         else
-%             error('ERROR: RF pulse file not found! ');
-%         end
-%     end
-%     w1max=(RF_struct.tw1*flipAngle)/(Tp*90);
-% elseif isstruct(RF)
-RF_struct=RF;
-w1max=(RF_struct.tw1*flipAngle)/(Tp*180);
-% end
+if isstr(RF)
+    if flipAngle<=110
+        type='exc'
+    else
+        type='inv'
+    end
+    if RF(end-3:end)=='.pta'
+        if exist(RF)
+            RF_struct=io_loadRFwaveform(RF,type);
+        else
+            error('ERROR:  RF pulse file not found! ');
+        end
+    elseif RF(end-2:end)=='.RF'
+        if exist(RF)
+            RF_struct=io_loadRFwaveform(RF,type);
+        else
+            error('ERROR: RF pulse file not found! ');
+        end
+    end
+    w1max=(RF_struct.tw1*flipAngle)/(Tp*90);
+elseif isstruct(RF)
+    RF_struct=RF;
+    w1max=(RF_struct.tw1*flipAngle)/(Tp*180);
+end
 
-%Determine whether this is a frequency selective pulse or a slice selective
-%pulse (depends on 1.  whether the RF waveform has gradient modulation,
-%and 2. whether the gradient and position values were given as input arguments):
-if ~RF_struct.isGM % if it is not gradient modulated pulse
-    %if nargin>7 && grad~=0
-    if nargin>6 && grad~=0 % scnh
-        
+% %Determine whether this is a frequency selective pulse or a slice selective
+% %pulse (depends on 1.  whether the RF waveform has gradient modulation,
+% %and 2. whether the gradient and position values were given as input arguments):
+% if ~RF_struct.isGM % if it is not gradient modulated pulse
+%     %if nargin>7 && grad~=0
+%     if nargin>6 && grad~=0 % scnh
+%         
+%         %Both gradient and position provided.  Pulse is spatially selective.
+%         grad=grad*0.01;  %convert from G/cm to [T/m]
+%         dfdx=dfdx/100;  %convert from cm to [m]
+%         simType='g';
+%     else %if nargin==7 || (nargin>7 && grad==0) 
+%         %Frequency offset provided but no gradient was provided.  Pulse is frequency selective.
+%         grad=0;
+%         %         simType='f';
+%         %     elseif nargin<7
+%         %Neither offset nor gradient provided.  Pulse is frequency selective.
+%         %         grad=0;
+%         dfdx=0;
+%         simType='f';
+%     end
+%     
+% else % if it is gradient modulated pulse
+%     grad=RF_struct.waveform(:,4);
+%     simType='g';
+% end
+% % else %The pulse is gradient modulated:
+% %     %disp('Gradient modulated pulse detected!');
+% %     if nargin>7 && grad~=0
+% %         %PROBLEM:  the pulse is gradient modulated.  You cannot separately
+% %         %specify grad strength for a gradient modulated pulse.
+% %         error('ERROR!! You cannot supply GM pulse AND separately specify the Gradient strength!  ABORTING!!');
+% %     elseif nargin==7 || (nargin>7 && grad==0)
+% %         %Position offset provided.  Pulse is gradient modulated, spatially
+% %         %selective;
+% %         grad=RF_struct.waveform(:,4);
+% %         simType='g';
+% %     elseif nargin<7
+% %         %No offset provided.  Pulse is gradient modulated, spatially selective.
+% %         grad=RF_struct.waveform(:,4);
+% %         dfdx=0;
+% %         simType='g';
+% %     end
+% % end
+% 
+% %Convert gradient value into [T/m], lengths to [m], etc...
+% % if simType=='g' % Moved to the top - 09 June 2020
+% %     grad=grad*0.01;  %convert from G/cm to [T/m]
+% %     dfdx=dfdx/100;  %convert from cm to [m]
+% % end
+
+if ~RF_struct.isGM
+    if nargin>7 && grad~=0
         %Both gradient and position provided.  Pulse is spatially selective.
-        grad=grad*0.01;  %convert from G/cm to [T/m]
-        dfdx=dfdx/100;  %convert from cm to [m]
         simType='g';
-    else %if nargin==7 || (nargin>7 && grad==0) 
+    elseif nargin==7 || (nargin>7 && grad==0)
         %Frequency offset provided but no gradient was provided.  Pulse is frequency selective.
         grad=0;
-        %         simType='f';
-        %     elseif nargin<7
+        simType='f';
+    elseif nargin<7
         %Neither offset nor gradient provided.  Pulse is frequency selective.
-        %         grad=0;
+        grad=0;
         dfdx=0;
         simType='f';
     end
-    
-else % if it is gradient modulated pulse
-    grad=RF_struct.waveform(:,4);
-    simType='g';
+else %The pulse is gradient modulated:
+    %disp('Gradient modulated pulse detected!');
+    if nargin>7 && grad~=0
+        %PROBLEM:  the pulse is gradient modulated.  You cannot separately 
+        %specify grad strength for a gradient modulated pulse.  
+        error('ERROR!! You cannot supply GM pulse AND separately specify the Gradient strength!  ABORTING!!'); 
+    elseif nargin==7 || (nargin>7 && grad==0)
+        %Position offset provided.  Pulse is gradient modulated, spatially
+        %selective;
+        grad=RF_struct.waveform(:,4);
+        simType='g';
+    elseif nargin<7
+        %No offset provided.  Pulse is gradient modulated, spatially selective.
+        grad=RF_struct.waveform(:,4);
+        dfdx=0;
+        simType='g';
+    end
 end
-% else %The pulse is gradient modulated:
-%     %disp('Gradient modulated pulse detected!');
-%     if nargin>7 && grad~=0
-%         %PROBLEM:  the pulse is gradient modulated.  You cannot separately
-%         %specify grad strength for a gradient modulated pulse.
-%         error('ERROR!! You cannot supply GM pulse AND separately specify the Gradient strength!  ABORTING!!');
-%     elseif nargin==7 || (nargin>7 && grad==0)
-%         %Position offset provided.  Pulse is gradient modulated, spatially
-%         %selective;
-%         grad=RF_struct.waveform(:,4);
-%         simType='g';
-%     elseif nargin<7
-%         %No offset provided.  Pulse is gradient modulated, spatially selective.
-%         grad=RF_struct.waveform(:,4);
-%         dfdx=0;
-%         simType='g';
-%     end
-% end
 
 %Convert gradient value into [T/m], lengths to [m], etc...
-% if simType=='g' % Moved to the top - 09 June 2020
-%     grad=grad*0.01;  %convert from G/cm to [T/m]
-%     dfdx=dfdx/100;  %convert from cm to [m]
-% end
+if simType=='g'
+    grad=grad*0.01;  %convert from G/cm to [T/m]
+    dfdx=dfdx/100;  %convert from cm to [m]
+end
 
 %Define the properties of the refocusing radiofrequency pulse:
 Tp=Tp/1000; %convert pulse duration from [ms] to seconds [s]

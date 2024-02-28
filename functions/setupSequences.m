@@ -81,15 +81,17 @@ switch refocWaveform
         refRF.f0        = 0;
         %refRF.isGM = 1; %is the pulse gradient mdoulated? - 02262020 SH
         refRF.tthk      = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
+        refRF.tw1  = 10;
     case 'GE_GOIA_WURST'
         load GE_GOIA_WURST_100pts.mat;
         refRF      = Sweep_GE_100;
-        refocDuration      = 4.5; % (ms)
-        BW         = 10; % (kHz)
-        refRF.tbw  = refocDuration*BW; % dur (ms) * BW50 (kHz)
-        refRF.f0   = 0;
-        %refRF.isGM = 1; 
-        refRF.tthk = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
+%         refocDuration      = 4.5; % (ms)
+%         BW         = 10; % (kHz)
+%         refRF.tbw  = refocDuration*BW; % dur (ms) * BW50 (kHz)
+%         refRF.f0   = 0;
+%         refRF.tthk = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
+          refRF.tw1  = 2.8739;
+          refRF.tthk =  MRS_opt.thkX*(refocDuration/1000);
     case 'FOCI.nmrw'
         refRF      = io_loadRFwaveform(refocWaveform,'ref', 0);
     case 'orig_spredrex.pta'
@@ -97,6 +99,13 @@ switch refocWaveform
         refRF      = io_loadRFwaveform(refocWaveform,'exc', 0, 0.85);
     case 'GE_WURST_GOIA.txt'
         refRF = io_loadRFwaveform(refocWaveform, 'inv', 0, 0);
+%         refocDuration      = 4.5; % (ms)
+%         BW         = 10; % (kHz)
+%         refRF.tbw  = refocDuration*BW; % dur (ms) * BW50 (kHz)
+%         refRF.f0   = 0;
+%         refRF.tthk = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
+          refRF.tw1  = 25;
+          refRF.tthk =  MRS_opt.thkX*(refocDuration/1000);
 
 end
 MRS_opt.refRF       = refRF;
@@ -132,8 +141,17 @@ elseif strcmp(MRS_opt.seq, 'MEGA')
 end
 
 % Set up gradients
-MRS_opt.Gx          = (refRF.tbw/(refocDuration/1000))/(gamma*MRS_opt.thkX/10000); %[G/cm]
-MRS_opt.Gy          = (refRF.tbw/(refocDuration/1000))/(gamma*MRS_opt.thkY/10000); %[G/cm]
+if ~refRF.isGM
+    % Non-gradient modulated pulse - Calculating the x and y gradient 
+    % strengths for the desired slice thickness
+    MRS_opt.Gx=(refRF.tbw/(refocDuration/1000))/(gamma*MRS_opt.thkX/10000); %[G/cm]
+    MRS_opt.Gy=(refRF.tbw/(refocDuration/1000))/(gamma*MRS_opt.thkY/10000); %[G/cm]
+else
+    %Gradient modulated pulse
+    %1.  Calculating the unitless scaling factor for the GM waveform.
+    MRS_opt.Gx=(refRF.tthk/(refocDuration/1000))/MRS_opt.thkX;
+    MRS_opt.Gy=(refRF.tthk/(refocDuration/1000))/MRS_opt.thkY;
+end
 
 %Calculate Hamiltonian matrices and starting density matrix.
 [H,d]=sim_Hamiltonian_mgs(sys,Bo);
@@ -372,15 +390,27 @@ fprintf('Number of time-domain samples: %d\n', MRS_opt.Npts);
 fprintf('Spectral width (Hz): %d\n', MRS_opt.sw);
 
 % Create the propagators for the refocusing pulse ONLY in the X direction with an assumption x=y, i.e., the voxel is isotropic
-parfor X=1:length(MRS_opt.x)  %Use this if you do have the MATLAB parallel processing toolbox
+% Check if this is a gradient modulated pulse.  If so, scale the GM functions
+% according to Gx and Gy, and then set Gx and Gy both equal to zero:
+if refRF.isGM
+    refRFX=rf_scaleGrad(refRF,MRS_opt.Gx);
+    refRFY=rf_scaleGrad(refRF,MRS_opt.Gy);
+    MRS_opt.Gx=0;
+    MRS_opt.Gy=0;
+else
+    refRFX=refRF;
+    refRFY=refRF;
+end
+
+for X=1:length(MRS_opt.x)  %Use this if you do have the MATLAB parallel processing toolbox
     % Input arguments: (H,RF,Tp,flipAngle,phase,dfdx,grad)
     switch localization
         case 'STEAM'
-            refRFreversed  = rf_timeReverse(refRF);
-            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRF, refocDuration, refocFlipAngle, 0, MRS_opt.y(X), MRS_opt.Gx);
-            [Qrefoc2{X}]  = calc_shapedRF_propagator_refoc(H, refRFreversed, refocDuration, refocFlipAngle, 180, MRS_opt.y(X), MRS_opt.Gx);
+            refRFXreversed  = rf_timeReverse(refRFX);
+            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRFX, refocDuration, refocFlipAngle, 0, MRS_opt.x(X), MRS_opt.Gx);
+            [Qrefoc2{X}]  = calc_shapedRF_propagator_refoc(H, refRFXreversed, refocDuration, refocFlipAngle, 180, MRS_opt.x(X), MRS_opt.Gx);
         otherwise
-            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRF, refocDuration, refocFlipAngle, 0, MRS_opt.y(X), MRS_opt.Gx);
+            [Qrefoc{X}]  = calc_shapedRF_propagator_refoc(H, refRFX, refocDuration, refocFlipAngle, 0, MRS_opt.x(X), MRS_opt.Gx);
     end
 end
 MRS_opt.Qrefoc = Qrefoc;

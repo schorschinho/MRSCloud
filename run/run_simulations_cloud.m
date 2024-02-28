@@ -15,7 +15,7 @@ end
 % 1a. Set up variables from sequence definition
 MRS_opt.Bo              = seqDef.Bo;              % Field strength in Tesla
 MRS_opt.vendor          = seqDef.vendor;          % Options: GE/Philips/Siemens/Universal_Philips/Universal_Siemens
-MRS_opt.localization    = seqDef.localization;    % Options: PRESS/sLASER/STEAM
+MRS_opt.localization    = seqDef.localization;    % Options: PRESS/sLASER/STEAM/PRESS-MRSI
 MRS_opt.implementation  = seqDef.implementation;  % Where does this sequence come from?
 MRS_opt.seq             = seqDef.mega_or_hadam;   % Options: UnEdited/MEGA/HERMES/HERCULES
 MRS_opt.TE              = seqDef.TE;              % Echo time
@@ -102,7 +102,8 @@ end
 MRS_opt.centreFreq     = simOpts.centreFreq;        % Slice-selective carrier frequency ("delta frequency")
 MRS_opt.Npts           = simOpts.samples;           % Number of time-domain samples in the signal
 MRS_opt.sw             = simOpts.spectralWidth;     % Spectral width in Hz
-spatialPoints          = simOpts.spatialPoints;    % Number of spatial points in all directions [x, y, z]
+MRS_opt.splitGroups    = simOpts.splitGroups;       % Split different metabolite groups into distinct basis functions? (1 = yes, 2 = no)
+spatialPoints          = simOpts.spatialPoints;     % Number of spatial points in all directions [x, y, z]
 if length(spatialPoints) == 1
     % If only one value given, assume isotropic simulation
     MRS_opt.nX = spatialPoints;
@@ -205,7 +206,7 @@ else
     editTarget  = '_';
 end
 
-% 2. If specified, run some checks to make sure whether the ]macromolecule 
+% 2. If specified, run some checks to make sure whether the macromolecule 
 % basis function is compatible:
 if exist('mmDef')
     % Start with the default, only to be set to 0 if one of the ifs below
@@ -291,9 +292,10 @@ if exist('mmDef')
 
 end
 
-
+if MRS_opt.splitGroups
+else
 [basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor);
-
+end
 
 
 % 3. Export to LCModel .basis format
@@ -334,6 +336,6 @@ delete([save_dir,'/BASIS_*']); % Remove the previous BASIS with MMFlag off
 
 % zip outputfile
 zipname = MRS_opt.outputFile;
-zip(zipname,save_dir);
+zip(fullfile(save_dir, zipname),save_dir);
 
 end % end of the function

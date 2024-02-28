@@ -21,24 +21,29 @@
 %                'L' = lorentzian (default) 
 %                'G' = gaussian 
 %                'LG' = Lorentz-Gauss (50% mixture)
+% splitGroups = save different parts of the spin system along the 'extras' dimension. 
+%               Optional. Default = 0 (saves one basis function per
+%               metabolite)
 %
 % OUTPUTS:
 % out       = simulated spectrum resulting from readout.
 % d_out     = output density matrix following readout.
 
-function [out,d_out] = sim_readout(d_in,H,n,sw,linewidth,rcvPhase,shape);
+function [out,d_out] = sim_readout(d_in,H,n,sw,linewidth,rcvPhase,shape,splitGroups);
 
-if nargin<7
-    shape='L'; %Lorentzian lineshape by default;
-    if nargin<6
-        rcvPhase=0;
+if nargin<8
+    splitGroups = 0;
+    if nargin<7
+        shape='L'; %Lorentzian lineshape by default;
+        if nargin<6
+            rcvPhase=0;
+        end
     end
 end
 
 %initialize parameters;
 deltat = 1/sw;
 points = n;
-out.fids = zeros(1,points);
 Bfield=H(1).Bfield;
 if strcmp(shape,'L') || strcmp(shape,'l')
     t2 = 1/(pi*linewidth);
@@ -88,25 +93,14 @@ end
 
 d_out=sim_evolve(d_in,H,points*deltat);
 
-%Combine the output FIDs from the different parts of the spin-system:
-out.fids=zeros(size(out_parts{length(H)}.fids));
-for m=1:length(H)
-    out.fids=out.fids+out_parts{m}.fids;
-end
-
+% Prepare output structure
 out.t=[0:deltat:deltat*(points-1)];
-
 freq=[(-sw/2)+(sw/(2*points)):sw/(points):(sw/2)-(sw/(2*points))];
 ppm=-freq/(Bfield*42.577);
 ppm=ppm+4.65;
 out.ppm=ppm;
 
-out.fids=out.fids';
-out.specs=fftshift(ifft(out.fids));
-
-
-
-%Add a few additional bits to ouput structure so that it matches the
+%Add a few additional bits to output structure so that it matches the
 %configuration of experimental data structures (loaded with jn_loadspec.m)
 out.spectralwidth=sw;
 out.dwelltime=deltat;
@@ -114,13 +108,11 @@ out.n=n;
 out.linewidth=linewidth;
 out.Bo=Bfield;
 out.txfrq=out.Bo*42577000;  %assumes proton.
-out.sz=size(out.specs);
 out.date=date;
 out.dims.t=1;
 out.dims.coils=0;
 out.dims.averages=0;
 out.dims.subSpecs=0;
-out.dims.extras=0;
 out.averages=1;
 out.rawAverages=1;
 out.subspecs=1;
@@ -137,5 +129,27 @@ out.flags.addedrcvrs=1;
 out.flags.subtracted=1;
 out.flags.writtentotext=0;
 out.flags.downsampled=0;
-out.flags.isISIS=0;
+out.flags.isFourSteps=0;
 
+%Combine the output FIDs from the different parts of the spin-system (or
+%don't):
+if splitGroups
+    for m=1:length(H)
+        out.fids(:,m) = out_parts{m}.fids;
+    end
+    out.dims.extras=2;
+else
+    out.fids=zeros(size(out_parts{length(H)}.fids));
+    for m=1:length(H)
+        out.fids=out.fids+out_parts{m}.fids;
+    end
+    out.fids=out.fids.';
+    out.dims.extras=0;
+end
+out.fids(1,:) = 0.5*out.fids(1,:);
+out.fids=conj(out.fids);
+out.specs=fftshift(ifft(out.fids));
+out.sz=size(out.specs);
+
+
+end
