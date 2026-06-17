@@ -1,0 +1,13 @@
+{
+    "SimOptionDescriptor": "3x3x3 cm3 voxel; 4.5x4.5x4.5 cm FoV; 1x1x1 spatial points; 1024 samples; 1200 Hz spectral width; 1.5 Hz linebroadened",
+    "voxelDimensions": [3, 3, 3],
+    "fieldOfView": [4.5, 4.5, 4.5],
+    "spatialPoints": [1, 1, 1],
+    "samples": 1024,
+    "spectralWidth": 1200,
+    "lineBroadening": 1.5,
+    "centreFreq": 3.0,
+    "splitGroups": false,
+    "save_dir": "save_dir",
+    "outputFile": "mrs_sim_out.zip"
+}

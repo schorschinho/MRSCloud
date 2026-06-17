@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T GE sLASER Harmonized TE110",
+    "Bo": 3,
+    "vendor": "GE",
+    "localization": "sLASER",
+    "implementation": "Harmonized",
+    "TE": 110,
+    "pulseTimings": [4.000, 11.0000, 17.000, 65.000],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "GE_WURST_GOIA.txt",
+    "refocDuration": 4.5,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

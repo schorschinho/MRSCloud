@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "1.5T Philips PRESS Stock TE35",
+    "Bo": 1.5,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "Stock",
+    "TE": 35,
+    "TE1": 16.3,
+    "pulseOrder": ["r", "r"],
+    "cohPWOrder": [-1, 1, -1],
+    "refocWaveform": "gtst1203_sp.pta",
+    "refocDuration": 6.89,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

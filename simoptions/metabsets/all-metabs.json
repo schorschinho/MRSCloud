@@ -1,7 +1,7 @@
 {
     "metablist": ["AcAc","AcO","Ace","Ala","Asc","Asp","bHB","bHG",
-                  "Cit","Cr","CrCH2","Cystat","EA","EtOH","GABA",
+                  "Cit","Cr","Creat","CrCH2","Cystat","EA","EtOH","GABA",
                   "Glc","Gln","Glu","Gly","GPC","GSH","Gua","H2O","HCar",
                   "Lac","mI","MSM","NAA","NAAG","PCh","PCr","PE","Phenyl",
-                  "Pyr","Ser","sI","Suc","Tau","Thr","Tryp","Tyros","Val"]
+                  "PyGlu","Pyr","Ser","sI","Suc","Tau","Thr","Tryp","Tyros","Val"]
 }

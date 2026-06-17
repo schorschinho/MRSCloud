@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T Siemens CMRR-eja Stock TE40",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "sLASER",
+    "implementation": "CMRR-eja",
+    "TE": 40,
+    "pulseTimings": [5.640, 15.640, 25.640, 35.640],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "HSn_1_20",
+    "refocDuration": 5.6,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

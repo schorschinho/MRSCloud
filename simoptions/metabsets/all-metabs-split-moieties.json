@@ -1,0 +1,10 @@
+{
+    "metablist": ["AcAc","AcO","Ace","Ala","Asc","Asp","bHB","bHG",
+                  "Cit","Cr","Cr_Methyl","Cr_Methylene","CrCH2","Cystat",
+                  "EA","EtOH","GABA","Glc","Gln","Glu","Gly","GPC","GPC_Cho",
+                  "GPC_Glycerol","GPC_Trimethyl","GSH","Gua","H2O","HCar",
+                  "Lac","mI","MSM","NAA","NAA_Ace","NAA_Asp","NAAG","NAAG_Ace",
+                  "NAAG_Asp","NAAG_Glu","PCh","PCh_Cho","PCh_Trimethyl","PCr",
+                  "PCr_Methyl","PCr_Methylene","PE","Phenyl","Pyr","Ser",
+                  "sI","Suc","Tau","Thr","Tryp","Tyros","Val"]
+}

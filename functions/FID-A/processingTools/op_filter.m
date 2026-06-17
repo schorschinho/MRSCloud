@@ -71,7 +71,7 @@ else
     fids=fids.*fil;
     
     %re-calculate Specs using fft
-    specs=fftshift(ifft(fids,[],in.dims.t),in.dims.t);
+    specs=fftshift(fft(fids,[],in.dims.t),in.dims.t);
     
     %FILLING IN DATA STRUCTURE
     out=in;

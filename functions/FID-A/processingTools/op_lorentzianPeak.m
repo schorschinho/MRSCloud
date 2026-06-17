@@ -24,18 +24,18 @@ function out=op_lorentzianPeak(n,sw,Bo,lw,ppm0,amp);
 dt=1/sw;
 df=sw/n;
 decay=1/(lw*pi);
-f0=(ppm0-4.65)*(Bo*42.577)* 2 * pi;
+f0=(ppm0-4.68)*(Bo*42.577)* 2 * pi;
 
 t=[0:dt:(n-1)*dt];
 f=[(-sw/2+(df/2)):df:(sw/2-(df/2))];
 
 ppm=f/(Bo*42.577);
-ppm=4.65-ppm;
+ppm=4.68-ppm;
 
 fids=amp * exp(-t/decay) .* exp(-1i*f0*t);
 fids=fids';
 
-specs=fftshift(ifft(fids));
+specs=fftshift(fft(fids));
 
 out.t=t;
 out.fids=fids;

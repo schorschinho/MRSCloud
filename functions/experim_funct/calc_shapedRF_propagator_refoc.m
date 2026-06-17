@@ -72,66 +72,16 @@ elseif isstruct(RF)
     w1max=(RF_struct.tw1*flipAngle)/(Tp*180);
 end
 
-% %Determine whether this is a frequency selective pulse or a slice selective
-% %pulse (depends on 1.  whether the RF waveform has gradient modulation,
-% %and 2. whether the gradient and position values were given as input arguments):
-% if ~RF_struct.isGM % if it is not gradient modulated pulse
-%     %if nargin>7 && grad~=0
-%     if nargin>6 && grad~=0 % scnh
-%         
-%         %Both gradient and position provided.  Pulse is spatially selective.
-%         grad=grad*0.01;  %convert from G/cm to [T/m]
-%         dfdx=dfdx/100;  %convert from cm to [m]
-%         simType='g';
-%     else %if nargin==7 || (nargin>7 && grad==0) 
-%         %Frequency offset provided but no gradient was provided.  Pulse is frequency selective.
-%         grad=0;
-%         %         simType='f';
-%         %     elseif nargin<7
-%         %Neither offset nor gradient provided.  Pulse is frequency selective.
-%         %         grad=0;
-%         dfdx=0;
-%         simType='f';
-%     end
-%     
-% else % if it is gradient modulated pulse
-%     grad=RF_struct.waveform(:,4);
-%     simType='g';
-% end
-% % else %The pulse is gradient modulated:
-% %     %disp('Gradient modulated pulse detected!');
-% %     if nargin>7 && grad~=0
-% %         %PROBLEM:  the pulse is gradient modulated.  You cannot separately
-% %         %specify grad strength for a gradient modulated pulse.
-% %         error('ERROR!! You cannot supply GM pulse AND separately specify the Gradient strength!  ABORTING!!');
-% %     elseif nargin==7 || (nargin>7 && grad==0)
-% %         %Position offset provided.  Pulse is gradient modulated, spatially
-% %         %selective;
-% %         grad=RF_struct.waveform(:,4);
-% %         simType='g';
-% %     elseif nargin<7
-% %         %No offset provided.  Pulse is gradient modulated, spatially selective.
-% %         grad=RF_struct.waveform(:,4);
-% %         dfdx=0;
-% %         simType='g';
-% %     end
-% % end
-% 
-% %Convert gradient value into [T/m], lengths to [m], etc...
-% % if simType=='g' % Moved to the top - 09 June 2020
-% %     grad=grad*0.01;  %convert from G/cm to [T/m]
-% %     dfdx=dfdx/100;  %convert from cm to [m]
-% % end
 
 if ~RF_struct.isGM
-    if nargin>7 && grad~=0
+    if nargin>6 && grad~=0
         %Both gradient and position provided.  Pulse is spatially selective.
         simType='g';
-    elseif nargin==7 || (nargin>7 && grad==0)
+    elseif nargin==6 || (nargin>6 && grad==0)
         %Frequency offset provided but no gradient was provided.  Pulse is frequency selective.
         grad=0;
         simType='f';
-    elseif nargin<7
+    elseif nargin<6
         %Neither offset nor gradient provided.  Pulse is frequency selective.
         grad=0;
         dfdx=0;
@@ -139,16 +89,16 @@ if ~RF_struct.isGM
     end
 else %The pulse is gradient modulated:
     %disp('Gradient modulated pulse detected!');
-    if nargin>7 && grad~=0
+    if nargin>6 && grad~=0
         %PROBLEM:  the pulse is gradient modulated.  You cannot separately 
         %specify grad strength for a gradient modulated pulse.  
         error('ERROR!! You cannot supply GM pulse AND separately specify the Gradient strength!  ABORTING!!'); 
-    elseif nargin==7 || (nargin>7 && grad==0)
+    elseif nargin==6 || (nargin>6 && grad==0)
         %Position offset provided.  Pulse is gradient modulated, spatially
         %selective;
         grad=RF_struct.waveform(:,4);
         simType='g';
-    elseif nargin<7
+    elseif nargin<6
         %No offset provided.  Pulse is gradient modulated, spatially selective.
         grad=RF_struct.waveform(:,4);
         dfdx=0;
@@ -181,15 +131,10 @@ for m=1:length(H)
     zeta=repmat(rfph+(phase*pi/180),1,H(m).nspins);  %Instantaneous phase of the pulse RF [Radians]
     theta=zeros(length(rfB1),H(m).nspins); %Angle to rotate about Beff1 [Radians]
     %Now calculate the composite rotation matrices for the pulse:
-    %simType % scnh
     for y=1:H(m).nspins
         if simType=='g'
             Beff(:,y)=sqrt((rfB1.^2)+(((grad.*dfdx)+(H(m).Bfield*H(m).shifts(y)/1e6)).^2));  %Calculate BeffRef for the pulse
             alpha(:,y)=atan2((grad.*dfdx)+(H(m).Bfield*H(m).shifts(y)/1e6),rfB1);  %Calculate alphaRef for the pulse
-            %grad.*dfdx*gamma %scnh gradient offsets in Hz
-            %H(m).Bfield*H(m).shifts(y)/1e6*gamma % scnh chemical offsets
-            %in Hz
-            %max(rfB1*gamma) % scnh rf amplitude in Hz
         elseif simType=='f'
             Beff(:,y)=sqrt((rfB1.^2)+(((dfdx/gamma)+(H(m).Bfield*H(m).shifts(y)/1e6))^2));
             alpha(:,y)=atan2(((dfdx/gamma)+(H(m).Bfield*H(m).shifts(y)/1e6)),rfB1);

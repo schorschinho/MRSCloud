@@ -1,0 +1,22 @@
+{
+    "SequenceDescriptor": "3T Philips sLASER JHU TE50",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "sLASER",
+    "implementation": "JHU",
+    "TE": 50,
+    "pulseTimings": [4.9421, 23.7127, 28.3677, 34.5971],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "Philips_GOIA_WURST_100pts.mat",
+    "refocDuration": 4,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null,
+    "addRefSinglet": 0,
+    "notes": ""
+}

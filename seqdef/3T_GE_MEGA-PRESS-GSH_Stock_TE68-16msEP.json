@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T GE MEGA-PRESS-GSH Stock TE 68 16 ms Editing Pulse",
+    "Bo": 3,
+    "vendor": "GE",
+    "localization": "PRESS",
+    "implementation": "Stock",
+    "TE": 68,
+    "TE1": 14.7,
+    "pulseOrder": ["r", "e", "r", "e"],
+    "cohPWOrder": [-1, 1, 1, -1, -1],
+    "refocWaveform": "GE_rfa_3.9ms.pta",
+    "refocDuration": 5.2,
+    "flipAngle": 137,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GSH",
+    "editFreqs": [4.56, 7.5],
+    "editDurations": 16,
+    "editWaveform": "sg100_100_0_14ms_88hz.pta",
+    "editFlipAngle": 180,
+    "notes": "EP duration per Meng Gu "
+}

@@ -2,6 +2,7 @@ function MRS_opt = setupSequences(MRS_opt)
 
 % Constants
 gamma           = 42577000; % gyromagnetic ratio (1H = 42.58 MHz/T)
+MRS_opt.gamma   = gamma;
 
 % Load the spin system definitions and pick the spin system of choice
 spinSys         = MRS_opt.metab;
@@ -58,7 +59,7 @@ switch refocWaveform
     case 'gtst1203_sp.pta'
         refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
         % refocDuration     = 6.89;
-        % refRF.tbw = 1.412*refocDuration; %BW50 (kHz) * dur (ms)%1.354
+        refRF.tbw = 1.354*refocDuration; %BW50 (kHz) * dur (ms)%1.354
         refRF=rf_resample(refRF,100);
     case {'orig_refoc_mao_100_4.pta', 'orig_refoc_mao_400_4.pta', 'hypsec_500_25600.pta'}
         refRF     = io_loadRFwaveform(refocWaveform,'ref', 0, 0);
@@ -76,12 +77,7 @@ switch refocWaveform
     case 'Philips_GOIA_WURST_100pts.mat'
         load Philips_GOIA_WURST_100pts.mat;
         refRF           = Sweep2;
-        BW              = 8; % (kHz)
-        refRF.tbw       = refocDuration*BW; % dur (ms) * BW50 (kHz)
-        refRF.f0        = 0;
-        %refRF.isGM = 1; %is the pulse gradient mdoulated? - 02262020 SH
-        refRF.tthk      = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
-        refRF.tw1  = 10;
+        refRF.tw1       = 4; % increase to w1max = 1 kHz per conversation with Jamie
     case 'GE_GOIA_WURST'
         load GE_GOIA_WURST_100pts.mat;
         refRF      = Sweep_GE_100;
@@ -106,7 +102,20 @@ switch refocWaveform
 %         refRF.tthk = MRS_opt.thkX*(refocDuration/1000); %This is the time x sliceThickness product for gradient modulated pulses.  It is in units [cm.s]
           refRF.tw1  = 25;
           refRF.tthk =  MRS_opt.thkX*(refocDuration/1000);
-
+    otherwise
+        if contains(refocWaveform, 'HSn')
+            % Calculate dynamically - To Do: introduce N and R parameters
+            [amp, pm]  = calc_hsn(refocDuration, 100, 1, 20);
+            refRF.waveform(:,1) = pm;
+            refRF.waveform(:,2) = amp;
+            refRF.waveform(:,3) = ones(size(pm));
+            refRF.type      = 'ref';
+            refRF.isGM      = 0;
+            refRF.tbw       = 20;
+            refRF.tw1       = 12.4141;
+        else
+            error("Refocusing waveform %s not recognized! Check json", refocWaveform)
+        end
 end
 MRS_opt.refRF       = refRF;
 
@@ -213,17 +222,33 @@ if isfield(MRS_opt, 'pulseTimings')
                         % calculate total pulse duration for debugging
                         totalPulseDuration = 2*refocDuration + 2*maxEditDuration;
                     case 'sLASER'
-                        % For now, assuming the order:
-                        % refoc-edit-refoc-refoc-refoc-edit-readout
-                        delays(1)=taus(1)-(refocDuration/2);
-                        delays(2)=taus(2)-((refocDuration+maxEditDuration)/2);
-                        delays(3)=taus(3)-((maxEditDuration+refocDuration)/2);
-                        delays(4)=taus(4)-((refocDuration+refocDuration)/2);
-                        delays(5)=taus(5)-((refocDuration+refocDuration)/2);
-                        delays(6)=taus(6)-((refocDuration+maxEditDuration)/2);
-                        delays(7)=taus(7)-(maxEditDuration/2);
+
                         % calculate total pulse duration for debugging
                         totalPulseDuration = 4*refocDuration + 2*maxEditDuration;
+                        
+                        switch implementation
+                            case 'JHU'
+                                % For now, assuming the order:
+                                % refoc-edit-refoc-refoc-refoc-edit-readout
+                                delays(1)=taus(1)-(refocDuration/2);
+                                delays(2)=taus(2)-((refocDuration+maxEditDuration)/2);
+                                delays(3)=taus(3)-((maxEditDuration+refocDuration)/2);
+                                delays(4)=taus(4)-((refocDuration+refocDuration)/2);
+                                delays(5)=taus(5)-((refocDuration+refocDuration)/2);
+                                delays(6)=taus(6)-((refocDuration+maxEditDuration)/2);
+                                delays(7)=taus(7)-(maxEditDuration/2);
+                            case 'CMRR'
+                                % eja_svs_mslaser:
+                                % edit-refoc-refoc-refoc-edit-refoc-readout
+                                delays(1)=taus(1)-(maxEditDuration/2);
+                                delays(2)=taus(2)-((refocDuration+maxEditDuration)/2);
+                                delays(3)=taus(3)-((refocDuration+refocDuration)/2);
+                                delays(4)=taus(4)-((refocDuration+refocDuration)/2);
+                                delays(5)=taus(5)-((refocDuration+maxEditDuration)/2);
+                                delays(6)=taus(6)-((maxEditDuration+refocDuration)/2);
+                                delays(7)=taus(7)-(refocDuration/2);
+                        end
+
                 end
                 
                 

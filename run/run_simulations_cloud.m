@@ -98,11 +98,16 @@ if find(strcmpi(MRS_opt.seq, ["MEGA", "HERMES", "HERCULES"]))
     
 end
 
+if isfield(seqDef, 'addRefSinglet')
+    MRS_opt.addRefSinglet  = seqDef.addRefSinglet;  % Add a reference singlet at 0 ppm?
+else
+    MRS_opt.addRefSinglet  = 0;                     % Default: Do not add
+end
+
 % 2. Set up variables from simulation options
 MRS_opt.centreFreq     = simOpts.centreFreq;        % Slice-selective carrier frequency ("delta frequency")
 MRS_opt.Npts           = simOpts.samples;           % Number of time-domain samples in the signal
 MRS_opt.sw             = simOpts.spectralWidth;     % Spectral width in Hz
-MRS_opt.splitGroups    = simOpts.splitGroups;       % Split different metabolite groups into distinct basis functions? (1 = yes, 2 = no)
 spatialPoints          = simOpts.spatialPoints;     % Number of spatial points in all directions [x, y, z]
 if length(spatialPoints) == 1
     % If only one value given, assume isotropic simulation
@@ -165,7 +170,12 @@ for iii = 1:length(metablist)
     %Simulate
     localization = MRS_opt.localization;
     seq          = MRS_opt.seq;
-    
+    if isfield(MRS_opt, 'editTarget')
+        editTarget = MRS_opt.editTarget;
+    else
+        editTarget = '';
+    end
+
     [MRS_temp,outA]                    = sim_signals(MRS_temp); %This function saves mat files for each sub-spectra simuation
     
 %     switch(localization)
@@ -199,12 +209,6 @@ vendor          = MRS_opt.vendor;
 save_dir        = MRS_opt.save_dir;
 TE              = MRS_opt.TE;
 implementation  = MRS_opt.implementation;
-
-if isfield (seqDef, 'editTarget')
-    editTarget      = [seqDef.editTarget '_'];
-else
-    editTarget  = '_';
-end
 
 % 2. If specified, run some checks to make sure whether the macromolecule 
 % basis function is compatible:
@@ -292,11 +296,8 @@ if exist('mmDef')
 
 end
 
-if MRS_opt.splitGroups
-else
-[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor);
-end
-
+% Make the basis set
+[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor, MRS_opt.addRefSinglet);
 
 % 3. Export to LCModel .basis format
 basis.vendor    = vendor;
@@ -319,7 +320,14 @@ switch seq
 end
 
 for ss = 1:length(subspec)
-    outfile   = fullfile(save_dir, [round(num2str(MRS_opt.Bo)) 'T_' vendor '_' seq '_' localization '_' implementation '_' editTarget 'TE' num2str(TE) '_' subspecName{ss} '.BASIS']);
+
+    if strcmp(editTarget, '')
+        spacer = '';
+    else
+        spacer = '_';
+    end
+
+    outfile   = fullfile(save_dir, [round(num2str(MRS_opt.Bo)) 'T_' vendor '_' seq '_' localization '_' implementation '_' editTarget spacer 'TE' num2str(TE) '_' subspecName{ss} '.BASIS']);
     RF        = io_writelcmBASIS(basis,outfile,vendor,seq,metablist,subspec(ss));
 
     % generate plot of metabolite signal from basis set
@@ -332,7 +340,7 @@ end
 % create a basis set in .mat for Osprey
 addMMFlag       = 1;
 delete([save_dir,'/BASIS_*']); % Remove the previous BASIS with MMFlag off
-[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor);
+[basis]         = fit_makeBasis(save_dir, addMMFlag, seq, editTarget, TE, localization, vendor, MRS_opt.addRefSinglet);
 
 % zip outputfile
 zipname = MRS_opt.outputFile;

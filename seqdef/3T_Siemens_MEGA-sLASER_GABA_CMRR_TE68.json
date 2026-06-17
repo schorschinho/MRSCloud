@@ -1,0 +1,22 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-sLASER-Lac CMRR TE68 74 Hz Editing Pulse",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "sLASER",
+    "implementation": "CMRR",
+    "TE": 68,
+    "pulseTimings": [10.820, 22.640, 30.400, 38.160, 49.980, 64.400],
+    "pulseOrder": ["e", "r", "r", "r", "e", "r"],
+    "cohPWOrder": [-1, -1, 1, -1, 1, 1, -1],
+    "refocWaveform": "GE_WURST_GOIA.txt",
+    "refocDuration": 4.6,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.93, 7.53],
+    "editDurations": [15.872],
+    "editWaveform": "CMRR_EditPulse_SLR25600.INR5_OUTR1.pta",
+    "editFlipAngle": [180],
+    "addRefSinglet": 1,
+    "notes": "Timings and EP duration received from Will Clarke (e-mail 12/1/2025) - slightly different from t-bw product of 1.1904 (as in the pta file header) "
+}

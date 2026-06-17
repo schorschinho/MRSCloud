@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-PRESS-GABA CMRR TE 68 55 Hz Editing Pulse",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "PRESS",
+    "implementation": "CMRR",
+    "TE": 68,
+    "TE1": 11.48,
+    "pulseOrder": ["r", "e", "r", "e"],
+    "cohPWOrder": [-1, 1, 1, -1, -1],
+    "refocWaveform": "orig_refoc_mao_400_4.pta",
+    "refocDuration": 5.2,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.9, 9],
+    "editDurations": 22.47,
+    "editWaveform": "Siemens_filtered_editing.pta",
+    "editFlipAngle": 180,
+    "notes": "EP duration derived from editing pulse T-BW product being between 1.180 (https://git.fmrib.ox.ac.uk/wclarke/win-mrs-basis-sets/-/tree/master/sequences/uzay_svs_mpress) and 1.19 (pta file header) "
+}

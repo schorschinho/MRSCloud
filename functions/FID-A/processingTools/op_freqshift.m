@@ -32,7 +32,7 @@ t=repmat(in.t',[1 in.sz(2:end)]);
 fids=in.fids.*exp(-1i*t*f*2*pi);
 
 %re-calculate Specs using fft
-specs=fftshift(ifft(fids,[],in.dims.t),in.dims.t);
+specs=fftshift(fft(fids,[],in.dims.t),in.dims.t);
 
 %plot(in1.ppm,combinedSpecs);
 

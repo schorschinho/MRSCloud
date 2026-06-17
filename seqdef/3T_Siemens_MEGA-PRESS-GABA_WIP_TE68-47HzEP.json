@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-PRESS-GABA WIP TE68 47 Hz Editing Pulse",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "PRESS",
+    "implementation": "WIP",
+    "TE": 68,
+    "TE1": 15.5,
+    "pulseOrder": ["r", "e", "r", "e"],
+    "cohPWOrder": [-1, 1, 1, -1, -1],
+    "refocWaveform": "orig_refoc_mao_400_4.pta",
+    "refocDuration": 4.4,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GABA",
+    "editFreqs": [1.9, 7.46],
+    "editDurations": 19.0638,
+    "editWaveform": "Siemens_filtered_editing.pta",
+    "editFlipAngle": 180,
+    "notes": "EP duration derived from editing pulse T-BW product being 0.896 per Thomas Lange (35 Hz * 25.6 ms)"
+}

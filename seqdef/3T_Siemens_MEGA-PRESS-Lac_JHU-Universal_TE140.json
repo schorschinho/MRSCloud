@@ -1,0 +1,21 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-PRESS-Lac JHU-Universal TE140",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "PRESS",
+    "implementation": "JHU-Universal",
+    "TE": 140,
+    "TE1": 13.1,
+    "pulseOrder": ["r", "e", "r", "e"],
+    "refocWaveform": "univ_eddenrefo.pta",
+    "cohPWOrder": [-1, 1, 1, -1, -1],
+    "refocDuration": 7.0,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "Lac",
+    "editFreqs": [4.1, 5.35],
+    "editDurations": 20,
+    "editWaveform": "sl_univ_pulse.pta",
+    "editFlipAngle": 180,
+    "addRefSinglet": 1
+}

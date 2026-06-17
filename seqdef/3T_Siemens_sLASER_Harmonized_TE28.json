@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T Siemens sLASER Harmonized TE28",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "sLASER",
+    "implementation": "Harmonized",
+    "TE": 28,
+    "pulseTimings": [4.000, 11.2500, 16.7500, 23.500],
+    "pulseOrder": ["r", "r", "r", "r"],
+    "cohPWOrder": [-1, 1, -1, 1, -1],
+    "refocWaveform": "GE_WURST_GOIA.txt",
+    "refocDuration": 4.5,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T GE PRESS Stock TE35",
+    "Bo": 3,
+    "vendor": "GE",
+    "localization": "PRESS",
+    "implementation": "Stock",
+    "TE": 35,
+    "TE1": 14.6,
+    "pulseOrder": ["r", "r"],
+    "cohPWOrder": [-1, 1, -1],
+    "refocWaveform": "GE_rfa_3.9ms.pta",
+    "refocDuration": 5.2,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}

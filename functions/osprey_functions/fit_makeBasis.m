@@ -31,7 +31,7 @@
 % OUTPUTS:
 % BASIS     = Simulated basis set in FID-A structure format. 
 
-function [BASIS] = fit_makeBasis(folder, addMMFlag, sequence, editTarget, TE, localization, vendor)
+function [BASIS] = fit_makeBasis(folder, addMMFlag, sequence, editTarget, TE, localization, vendor, addRefSinglet)
 
 % Parse input arguments
 if nargin < 4
@@ -76,8 +76,7 @@ for kk = 1:nMets
         f=[(-spectralwidth/2)+(spectralwidth/(2*sz(1))):spectralwidth/(sz(1)):(spectralwidth/2)-(spectralwidth/(2*sz(1)))];
         ppm=f/(Bo*42.577);
         ppm=ppm+4.68;
-        temp.(basisFct{ll}).ppm = ppm - (4.68 - temp.(basisFct{1}).centerFreq);
-        temp.(basisFct{ll})            = op_dccorr(temp.(basisFct{ll}),'p');
+        temp.(basisFct{ll}).ppm        = ppm;
         buffer.fids(:,kk,ll)           = temp.(basisFct{ll}).fids;
         buffer.specs(:,kk,ll)          = temp.(basisFct{ll}).specs;
     end
@@ -147,9 +146,9 @@ if addMMFlag
     oneProtonArea = CrArea/3;
     
     % Next, we determine the area of a Gaussian singlet with nominal area 1
-    testGaussian    = op_gaussianPeak(n,sw,Bo,centerFreq,0.1*hzppm,0,1);
-    testGaussian    = op_dccorr(testGaussian,'p');
-    gaussianArea    = sum(real(testGaussian.specs));
+    testLorentzian    = op_gaussianPeak(n,sw,Bo,centerFreq,0.1*hzppm,0,1);
+    testLorentzian    = op_dccorr(testLorentzian,'p');
+    gaussianArea    = sum(real(testLorentzian.specs));
     
     % Now we know the scaling factor to generate MM/lipid signals with the
     % correct relative scaling with respect to the CH3 signal
@@ -256,10 +255,10 @@ if strcmp(sequence, 'MEGA') || strcmp(sequence, 'Edited_se_MRSI')
             idx_Lac = find(strcmp(buffer.name,'Lac'));
             maxA = max(real(buffer.specs(pts_Lac,idx_Lac,1)));
             maxB = max(real(buffer.specs(pts_Lac,idx_Lac,2)));
-            if maxA/maxB < 0.1
+            if maxA/maxB < 0.5
                 % this means A is on, B is off, indices need to be swapped
                 switchOrder = [2 1];
-            elseif maxA/maxB > 0.1 % scnh Oct 26, 2021
+            elseif maxA/maxB > 0.5 % scnh Oct 26, 2021
                 % this means A is off, B is on, indices stay as the are
                 switchOrder = [1 2];
             end
@@ -424,6 +423,41 @@ if strcmp(sequence, 'MEGA') || strcmp(sequence, 'Edited_se_MRSI')
             buffer.fids(:,rr,4)      = buffer.fids(:,rr,2) + buffer.fids(:,rr,1); % SUM
             buffer.specs(:,rr,4)     = buffer.specs(:,rr,2) + buffer.specs(:,rr,1);
         end % ~addMMFlag
+
+        % Add reference singlet (if the flag is set)
+        if addRefSinglet
+            n = BASIS.n;
+            sw = BASIS.spectralwidth;
+            Bo = BASIS.Bo;
+            centerFreq = BASIS.centerFreq;
+            % The amplitude and FWHM values are determined as for the LCModel and
+            % TARQUIN algorithms (see Wilson et al., MRM 2011).
+            hzppm = Bo*42.577;
+            % To scale the amplitude of the reference singlet correctly 
+            % (1 proton), we first need to determine the area of the 
+            % 3.027 ppm CH3 signal of creatine
+            [CrArea] = detCrArea(buffer);
+            oneProtonArea = CrArea/3;
+            % Next, we determine the area of a Gaussian singlet with nominal area 1
+            testLorentzian    = op_lorentzianPeak(n,sw,Bo,0.1*hzppm,0,1);
+            testLorentzian    = op_dccorr(testLorentzian,'p');
+            lorentzianArea    = sum(real(testLorentzian.specs));
+
+            % Calculate the reference singlet
+            % Also add the GOOD OLD FACTOR OF 2 - we do not divide the
+            % difference spectrum by 2, so in order for a one-proton area
+            % to be correctly calibrated in the DIFF spectrum, we need it
+            % to be scaled up by 2. (Compare to, e.g., the edited Lac
+            % signal, which stems from 2 protons - it should have twice the 
+            % area of the Ref singlet in the DIFF spectrum).
+            diffScaleFactor = 2; % I think this should even be *4* for HERMES/HERCULES!
+            RefSinglet = op_lorentzianPeak(n,sw,Bo,0.01*hzppm,-1,diffScaleFactor*oneProtonArea/lorentzianArea);
+            RefSinglet = op_dccorr(RefSinglet, 'p');
+            % Add to the DIFF spectrum
+            buffer.fids(:,rr,3)    = buffer.fids(:,rr,3) + RefSinglet.fids;
+            buffer.specs(:,rr,3)   = buffer.specs(:,rr,3) + RefSinglet.specs;
+        end
+
     end
     
 elseif strcmp(sequence, 'HERMES') || strcmp(sequence, 'HERCULES') || strcmp(sequence, 'HERMES_GABA_GSH_EtOH')
@@ -552,7 +586,17 @@ BASIS.specs = BASIS.specs ./ BASIS.scale;
 %save(['BASIS' save_str '.mat'], 'BASIS');
 %save(['BASIS' '_' vendor '_' sequence '_' localization '_' editTarget ''
 %num2str(TE) '' save_str '.mat'], 'BASIS'); %scnh
-out_name = ['BASIS' '_' vendor '_' sequence '_' localization '_' editTarget '' num2str(TE) '' save_str '.mat']; %scnh
+
+% Add versioning flag
+BASIS.mrsCloudVersion = 'v2';
+
+if strcmp(editTarget, '')
+    spacer = '';
+else
+    spacer = '_';
+end
+
+out_name = ['BASIS' '_' vendor '_' sequence '_' localization '_' editTarget spacer num2str(TE) '' save_str '.mat']; %scnh
 save(fullfile(folder,out_name),'BASIS'); %scnh
 
 end

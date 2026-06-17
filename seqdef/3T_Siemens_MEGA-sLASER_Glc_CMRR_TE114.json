@@ -1,0 +1,22 @@
+{
+    "SequenceDescriptor": "3T Siemens MEGA-sLASER-Glc CMRR TE114 35 Hz Editing Pulse",
+    "Bo": 2.89,
+    "vendor": "Siemens",
+    "localization": "sLASER",
+    "implementation": "CMRR",
+    "TE": 114,
+    "pulseTimings": [19.880, 41.060, 49.420, 57.780, 78.960, 106.420],
+    "pulseOrder": ["e", "r", "r", "r", "e", "r"],
+    "cohPWOrder": [-1, -1, 1, -1, 1, 1, -1],
+    "refocWaveform": "GE_WURST_GOIA.txt",
+    "refocDuration": 5.2,
+    "flipAngle": 180,
+    "mega_or_hadam": "MEGA",
+    "editTarget": "GSH",
+    "editFreqs": [4.63, 9],
+    "editDurations": [15.872],
+    "editWaveform": "CMRR_EditPulse_SLR25600.INR5_OUTR1.pta",
+    "editFlipAngle": [180],
+    "addRefSinglet": 1,
+    "notes": "Set editTarget to GSH so it can be picked up in Osprey"
+}

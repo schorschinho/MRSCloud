@@ -1,0 +1,22 @@
+{
+    "SequenceDescriptor": "3T Philips PRESS Stock TE97",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "PRESS",
+    "implementation": "Stock",
+    "TE": 97,
+    "TE1": 20,
+    "pulseOrder": ["r", "r"],
+    "cohPWOrder": [-1, 1, -1],
+    "refocWaveform": "gtst1203_sp.pta",
+    "refocDuration": 6.89,
+    "flipAngle": 180,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null,
+    "addRefSinglet": 0,
+    "notes": ""
+}

@@ -1,5 +1,5 @@
 {
-    "SequenceDescriptor": "7T Philips HERCULES-sLASER-GABA-GSH JHU TE80",
+    "SequenceDescriptor": "3T Philips HERCULES-sLASER-GABA-GSH JHU TE80",
     "Bo": 3,
     "vendor": "Philips",
     "localization": "sLASER",
@@ -7,6 +7,7 @@
     "TE": 80,
     "pulseTimings": [5.8639, 25.7882, 38.5521, 43.1646, 50.4764, 65.7882],
     "pulseOrder": ["r", "e", "r", "r", "r", "e"],
+    "cohPWOrder": [-1, 1, 1, -1, 1, -1, -1],
     "refocWaveform": "Philips_GOIA_WURST_100pts.mat",
     "refocDuration": 4,
     "flipAngle": 180,
