@@ -178,24 +178,6 @@ for iii = 1:length(metablist)
 
     [MRS_temp,outA]                    = sim_signals(MRS_temp); %This function saves mat files for each sub-spectra simuation
     
-%     switch(localization)
-%         case 'PRESS'
-%             if strcmp(seq, 'HERMES') || strcmp(seq, 'HERCULES')
-%                 [MRS_temp,outA, outB, outC, outD]  = sim_signals(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             elseif strcmp(seq, 'MEGA')
-%                 [MRS_temp,outA, outB]              = sim_signals(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             else
-%                 [MRS_temp,outA]                    = sim_signals(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             end
-%         case 'sLASER'
-%             if strcmp(seq, 'HERMES') || strcmp(seq, 'HERCULES')
-%                 [MRS_temp,outA, outB, outC, outD]  = sim_signals_sLASER(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             elseif strcmp(seq, 'MEGA')
-%                 [MRS_temp,outA, outB]              = sim_signals_sLASER(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             else
-%                 [MRS_temp,outA]                    = sim_signals_sLASER(MRS_temp); %This function saves mat files for each sub-spectra simuation
-%             end
-%     end
 end % for metablist
 
 % matlabpool close % only for MATLAB R2013a or before
