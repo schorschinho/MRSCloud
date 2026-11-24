@@ -26,7 +26,7 @@ From the repository root, in MATLAB:
    runtests('testRegression')
 
    % Everything above
-   runtests({'testSeqDefs', 'testPhysics', 'testRegression'})
+   runtests({'testSeqDefs', 'testPhysics', 'testRunnerOutputs', 'testRegression'})
 
 Do **not** call ``runtests('tests')`` on the whole folder. It would also pick up
 the old ``test_*.m`` scripts, which are manual full-size simulations (41 x 41 x
@@ -73,6 +73,15 @@ Overview of the test suites
      - Runs ``run_simulations_cloud`` for each sequence listed in
        ``regressionSequences.m`` and compares the per-metabolite FIDs with the
        golden baseline in ``tests/baseline/`` (relative error <= 1e-10).
+   * - ``testRunnerOutputs.m``
+     - a few min
+     - Runs the complete ``run_simulations_cloud`` for the cases in
+       ``runnerCases.m`` (unedited, MEGA, HERCULES, and a 7 T sLASER with a
+       measured macromolecule function) and compares what it writes: the
+       LCModel ``.BASIS`` files (exact text) and the Osprey ``BASIS``
+       structure (relative error <= 1e-10) against ``tests/baseline_runner/``.
+       This covers ``fit_makeBasis``, ``exportBasis`` and ``addMeasuredMM``,
+       which ``testRegression`` does not reach.
 
 Reading the results
 ~~~~~~~~~~~~~~~~~~~
@@ -140,6 +149,11 @@ Only do this on code that you trust, and review the change before committing.
 The names are the file names in ``seqdef/`` without ``.json``. Each call
 overwrites ``tests/baseline/<name>.mat``.
 
+The baselines of ``testRunnerOutputs`` are regenerated the same way with
+``generateRunnerBaselines()`` (optionally with a list of case names from
+``runnerCases.m``); they are stored in ``tests/baseline_runner/``. Note that
+these files are large (0.4 to 3.4 MB each, 6.8 MB in total).
+
 Adding a sequence to the regression suite
 -----------------------------------------
 
@@ -195,6 +209,16 @@ File reference
 
 ``tests/regressionSimOptions.m``
    Name of the simulation-options file used by the regression suite.
+
+``tests/testRunnerOutputs.m``
+   Compares the basis sets written by the full runner with the baselines.
+
+``tests/generateRunnerBaselines.m``, ``tests/runnerCases.m``, ``tests/captureRunnerOutputs.m``
+   Create the runner baselines, list their cases, and run the runner to collect
+   its ``.BASIS`` and Osprey outputs.
+
+``tests/baseline_runner/*.mat``
+   Golden basis-set outputs (one file per case).
 
 ``tests/collectSimulatedFids.m``
    Collects the per-metabolite FIDs from a simulation output folder.
