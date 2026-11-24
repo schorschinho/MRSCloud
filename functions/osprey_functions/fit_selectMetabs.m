@@ -46,52 +46,41 @@ all_mets = {'AcAc','Ace','AcO','Ala','Asc','Asp','bHB','bHG','Cit','Cr','CrCH2',
 % Duplicate the input basis set
 basisSetOut = basisSetIn;
 
-% Check which metabolites are available in the basis set
-metsInBasisSet = basisSetIn.name;
-[metsToKeep,~,~] = intersect(metsInBasisSet, all_mets, 'stable');
-
-% Check for each remaining metabolite in the basis set whether it has been 
-% flagged to be included in the basis set in osp_FitInitialise.m:
-idx_toKeep = zeros(length(metsToKeep),1);
-for kk = 1:length(metsToKeep)
-    if ~isfield(metabList, metsToKeep{kk}) || ~metabList.(metsToKeep{kk})
-        idx_toKeep(kk) = 0;
-    else
-        idx_toKeep(kk) = 1;
-    end
-end
-basisSetOut.nMets = sum(idx_toKeep);
-
-% If the flag for including MM/lipid basis functions is set in osp_FitInitialise,
-% include them now
-switch fitMM 
+% MM/lipid basis function names that may be included, depending on fitMM
+switch fitMM
     case 2
-    all_MMs = {'MMexp'};   
+    all_MMs = {'MMexp'};
     otherwise
     all_MMs = {'MM09','MM12','MM14','MM17','MM20','Lip09','Lip13','Lip20'};
 end
-% Check which of these are available in the basis set
-MMsInBasisSet = basisSetIn.name;
-[MMsToKeep,~,~] = intersect(MMsInBasisSet, all_MMs, 'stable');
-if fitMM ==1
-    idx_toKeepMM = ones(length(MMsToKeep),1);
-else if fitMM == 2
-        idx_toKeepMM = zeros(12,1);
-        idx_toKeepMM(end) = 1;
-    else
-        idx_toKeepMM = zeros(length(MMsToKeep),1);    
+
+% Build the keep-mask by NAME, in the original order of the basis set, so
+% that the position of any basis function (e.g. mI, sI at the end) does not
+% matter.
+nBasis = numel(basisSetIn.name);
+keep   = false(nBasis,1);
+isMM   = false(nBasis,1);
+isMet  = false(nBasis,1);
+for kk = 1:nBasis
+    nm = basisSetIn.name{kk};
+    if ismember(nm, all_MMs)
+        % MM/lipid: included if flagged in osp_FitInitialise
+        isMM(kk) = true;
+        keep(kk) = (fitMM == 1) || (fitMM == 2 && strcmp(nm,'MMexp'));
+    elseif ismember(nm, all_mets)
+        % Metabolite: included if flagged in metabList
+        isMet(kk) = true;
+        keep(kk)  = isfield(metabList, nm) && logical(metabList.(nm));
     end
+    % Anything else is discarded
 end
 
-idx_toKeep = [idx_toKeep; idx_toKeepMM];
-basisSetOut.nMM = sum(idx_toKeepMM);
-
-
-% If the flag is set to zero, remove the name, the FIDs and the specs
-% from the basis set. Also update the numbers for metabolite and MM/lipid
-% basis functions
-basisSetOut.name   = basisSetOut.name(logical(idx_toKeep));
-basisSetOut.fids   = basisSetOut.fids(:,logical(idx_toKeep),:);
-basisSetOut.specs  = basisSetOut.specs(:,logical(idx_toKeep),:);
+% Remove the name, the FIDs and the specs of discarded basis functions.
+% Also update the numbers for metabolite and MM/lipid basis functions
+basisSetOut.nMets  = sum(keep & isMet);
+basisSetOut.nMM    = sum(keep & isMM);
+basisSetOut.name   = basisSetOut.name(keep);
+basisSetOut.fids   = basisSetOut.fids(:,keep,:);
+basisSetOut.specs  = basisSetOut.specs(:,keep,:);
 
 end
