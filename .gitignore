@@ -10,3 +10,4 @@ generate_waveform
 
 # Claude Code - personal settings
 .claude/settings.local.json
+docs/_build
