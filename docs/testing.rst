@@ -22,12 +22,13 @@ From the repository root, in MATLAB:
    runtests('testSeqDefs')
    runtests('testPhysics')
    runtests('testTimings')
+   runtests('testPropagators')
 
    % Full regression check (~14 minutes, runs 9 simulations)
    runtests('testRegression')
 
    % Everything above
-   runtests({'testSeqDefs', 'testPhysics', 'testTimings', 'testRunnerOutputs', 'testRegression'})
+   runtests({'testSeqDefs', 'testPhysics', 'testTimings', 'testPropagators', 'testRunnerOutputs', 'testRegression'})
 
 Do **not** call ``runtests('tests')`` on the whole folder. It would also pick up
 the old ``test_*.m`` scripts, which are manual full-size simulations (41 x 41 x
@@ -75,6 +76,12 @@ Overview of the test suites
        MEGA-PRESS; an error when a pulse does not fit), plus a data-driven check of
        every ``seqdef/*.json``: no negative delays, and taus and delays plus pulse
        durations add up to the echo time.
+   * - ``testPropagators.m``
+     - seconds
+     - Unit tests of ``apply_propagator`` on a small hand-made system (applies
+       ``Q' * d * Q``, identity leaves the density matrix unchanged, trace and norm
+       are preserved) and that the ``apply_propagator_refoc/exc/edit`` wrappers give
+       the same result.
    * - ``testRegression.m``
      - ~14 min
      - Runs ``run_simulations_cloud`` for each sequence listed in
@@ -216,6 +223,9 @@ File reference
 
 ``tests/regressionSimOptions.m``
    Name of the simulation-options file used by the regression suite.
+
+``tests/testPropagators.m``
+   Unit tests of the propagator application.
 
 ``tests/testTimings.m``
    Unit tests of the timing calculation and consistency of all sequence definitions.

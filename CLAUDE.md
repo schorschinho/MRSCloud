@@ -28,6 +28,7 @@ Automated tests are `matlab.unittest` classes in `tests/`; run them from `tests/
 runtests('testSeqDefs')          % seconds: static checks of every seqdef/*.json
 runtests('testPhysics')          % seconds: peak positions, editing behaviour on stored baselines
 runtests('testTimings')          % seconds: computeTimings unit tests, timing consistency of every seqdef
+runtests('testPropagators')      % seconds: apply_propagator and its wrappers
 runtests('testRunnerOutputs')    % minutes: .BASIS text and Osprey basis from the full runner (4 cases)
 runtests('testRegression')       % ~14 min: FIDs of 9 sequences vs tests/baseline/*.mat (rel. tol. 1e-10)
 ```
@@ -53,7 +54,7 @@ Flow (see `docs/architecture.rst`):
 3. `sim_signals` is a chain of phases (excitation, first refocusing, first editing, second refocusing, second editing/readout) with the coherence pathway filters taken from `cohPWOrder` through the running index `cohPWIdx`. Sub-experiments are cell arrays `d{1..nSub}`; helpers in `functions/sim/`. Edited sLASER has two pulse orders: JHU (r-e-r-r-r-e) and CMRR (e-r-r-r-e-r).
 4. `fit_makeBasis` (`functions/osprey_functions`) collects the per-metabolite files into a basis struct (called twice: without MM for `.BASIS`, then with MM flag for the Osprey `.mat`, which it also saves in the folder), `exportBasis` writes one `.BASIS` per sub-spectrum (off/on/diff1/sum for MEGA; a–d/diff1/diff2/sum for HERMES/HERCULES) and plots, then everything is zipped.
 
-Propagators: `functions/experim_funct/` has the shaped-RF propagator calculation/application (`calc_shapedRF_propagator_{refoc,exc,edit}` genuinely differ — `_exc` is unused by the current sequences; the three `apply_propagator_*` are identical — plus `sim_Hamiltonian_mgs`, `sim_apply_pfilter`).
+Propagators: `functions/experim_funct/` has the shaped-RF propagator calculation/application (`calc_shapedRF_propagator_{refoc,exc,edit}` genuinely differ — `_exc` is unused by the current sequences; `apply_propagator` applies a propagator and `apply_propagator_{refoc,exc,edit}` are thin named wrappers around it — plus `sim_Hamiltonian_mgs`, `sim_apply_pfilter`).
 
 Retired code is in `legacy/` (not on any code path). Third-party code vendored in `functions/`: `FID-A` and `jsonlab-2.0`; avoid editing these.
 

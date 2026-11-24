@@ -132,7 +132,9 @@ Folders
 
 ``functions/experim_funct/``
    Density-matrix machinery: Hamiltonian, coherence pathway filter, shaped-pulse
-   propagators and their application.
+   propagators (``calc_shapedRF_propagator_*``) and their application
+   (``apply_propagator``, with the named wrappers ``apply_propagator_refoc``,
+   ``_exc`` and ``_edit``).
 
 ``functions/osprey_functions/``
    Basis-set assembly and export (``fit_makeBasis``, ``io_writelcmBASIS``,
