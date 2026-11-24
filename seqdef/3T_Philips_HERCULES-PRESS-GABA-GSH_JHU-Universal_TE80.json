@@ -7,6 +7,7 @@
     "TE": 80,
     "TE1": 13.1,
     "pulseOrder": ["r", "e", "r", "e"],
+    "cohPWOrder": [-1, 1, 1, -1, -1],
     "refocWaveform": "univ_eddenrefo.pta",
     "refocDuration": 7.0,
     "flipAngle": 180,
