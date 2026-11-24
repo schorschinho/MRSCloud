@@ -27,6 +27,7 @@ Automated tests are `matlab.unittest` classes in `tests/`; run them from `tests/
 ```matlab
 runtests('testSeqDefs')          % seconds: static checks of every seqdef/*.json
 runtests('testPhysics')          % seconds: peak positions, editing behaviour on stored baselines
+runtests('testTimings')          % seconds: computeTimings unit tests, timing consistency of every seqdef
 runtests('testRunnerOutputs')    % minutes: .BASIS text and Osprey basis from the full runner (4 cases)
 runtests('testRegression')       % ~14 min: FIDs of 9 sequences vs tests/baseline/*.mat (rel. tol. 1e-10)
 ```

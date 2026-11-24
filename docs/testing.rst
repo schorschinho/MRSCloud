@@ -21,12 +21,13 @@ From the repository root, in MATLAB:
    % Fast checks (seconds): no simulation is run
    runtests('testSeqDefs')
    runtests('testPhysics')
+   runtests('testTimings')
 
    % Full regression check (~14 minutes, runs 9 simulations)
    runtests('testRegression')
 
    % Everything above
-   runtests({'testSeqDefs', 'testPhysics', 'testRunnerOutputs', 'testRegression'})
+   runtests({'testSeqDefs', 'testPhysics', 'testTimings', 'testRunnerOutputs', 'testRegression'})
 
 Do **not** call ``runtests('tests')`` on the whole folder. It would also pick up
 the old ``test_*.m`` scripts, which are manual full-size simulations (41 x 41 x
@@ -68,6 +69,12 @@ Overview of the test suites
        shifts (within 0.05 ppm); MEGA editing leaves Cr and water untouched
        but changes NAA; edited sequences produce 2 (MEGA) or 4
        (HERMES/HERCULES) sub-spectra.
+   * - ``testTimings.m``
+     - seconds
+     - Unit tests of ``computeTimings`` (exact taus and delays for PRESS, STEAM and
+       MEGA-PRESS; an error when a pulse does not fit), plus a data-driven check of
+       every ``seqdef/*.json``: no negative delays, and taus and delays plus pulse
+       durations add up to the echo time.
    * - ``testRegression.m``
      - ~14 min
      - Runs ``run_simulations_cloud`` for each sequence listed in
@@ -209,6 +216,9 @@ File reference
 
 ``tests/regressionSimOptions.m``
    Name of the simulation-options file used by the regression suite.
+
+``tests/testTimings.m``
+   Unit tests of the timing calculation and consistency of all sequence definitions.
 
 ``tests/testRunnerOutputs.m``
    Compares the basis sets written by the full runner with the baselines.
