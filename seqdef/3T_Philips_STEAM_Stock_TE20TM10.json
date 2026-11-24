@@ -1,0 +1,20 @@
+{
+    "SequenceDescriptor": "3T Philips STEAM Stock TE20TM10",
+    "Bo": 3,
+    "vendor": "Philips",
+    "localization": "STEAM",
+    "implementation": "Stock",
+    "TE": 20,
+    "TM": 10,
+    "pulseOrder": ["r", "r"],
+    "cohPWOrder": [1, 0, -1],
+    "refocWaveform": "orig_spredrex.pta",
+    "refocDuration": 7.1296,
+    "flipAngle": 90,
+    "mega_or_hadam": "UnEdited",
+    "editTarget": null,
+    "editFreqs": null,
+    "editDurations": null,
+    "editWaveform": null,
+    "editFlipAngle": null
+}
