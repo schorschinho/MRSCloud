@@ -23,10 +23,11 @@ function [MRS_opt,outA,outB,outC,outD] = sim_signals(MRS_opt)
 %   Sub-experiments are carried around as cell arrays d{1..nSub}, nSub being
 %   1 (UnEdited), 2 (MEGA) or 4 (HERMES/HERCULES).
 %
-%   Edited sLASER (MEGA/HERMES/HERCULES) is only available for the CMRR
-%   implementation: the JHU branch of the second refocusing module was never
-%   completed (earlier versions crashed with an unassigned output). The
-%   earlier code is in git history (commit fbd6486).
+%   Edited sLASER (MEGA/HERMES/HERCULES) exists in two implementations that
+%   differ in pulse order: JHU (refoc-edit-refoc-refoc-refoc-edit) and CMRR
+%   (edit-refoc-refoc-refoc-edit-refoc). Earlier versions of the JHU branch
+%   crashed with an unassigned output because the output after the final
+%   editing pulse was never set; it is now taken without a further filter.
 %
 %   See also setupSequences, run_simulations_cloud, numSubSpectra,
 %   readoutSubSpectra.
@@ -67,12 +68,6 @@ centreFreq     = MRS_opt.centreFreq;
 
 nSub           = numSubSpectra(seq);    % Number of sub-spectra
 isEdited       = nSub > 1;
-
-if isEdited && strcmp(localization, 'sLASER') && ~strcmp(implementation, 'CMRR')
-    error('sim_signals:unsupportedImplementation', ...
-        ['Edited sLASER sequences (%s) are only supported for the CMRR implementation, ' ...
-        'not "%s".'], seq, implementation);
-end
 
 % Prepare output, set up log statement
 fprintf('Simulating %s ... \n', metab);
@@ -154,7 +149,7 @@ else
         case 'PRESS'
             [cohPWIdx, dSub] = simMegaPressEdit1(d_A, H, delays, Qedit, metab, cohPWOrder, cohPWIdx, nSub);
         case 'sLASER'
-            [cohPWIdx, dSub] = simMegaSlaserEdit1(d, H, delays, Qrefoc, Qedit, metab, x_pos, cohPWOrder, cohPWIdx, nSub);
+            [cohPWIdx, dSub] = simMegaSlaserEdit1(d, H, delays, Qrefoc, Qedit, metab, x_pos, cohPWOrder, cohPWIdx, implementation, nSub);
     end
 end
 
@@ -188,7 +183,7 @@ else
             end
         case 'sLASER'
             parfor Y=1:length(y_pos)
-                dY{Y} = simMegaSlaserRef2(H, Qrefoc{Y}, Qedit, delays, cohPWOrder, cohPWIdx, dSub);
+                dY{Y} = simMegaSlaserRef2(H, Qrefoc{Y}, Qedit, delays, cohPWOrder, cohPWIdx, implementation, dSub);
             end
     end
 end
@@ -391,30 +386,46 @@ logStep(metab, 'Readout.');
 end
 
 
-%% MEGA-sLASER / HERMES / HERCULES-sLASER phases (CMRR implementation)
-% CMRR order: edit - refoc - refoc - refoc - edit - refoc - readout.
-function [cohPWIdx, d] = simMegaSlaserEdit1(d_A, H, delays, Qrefoc, Qedit, metab, x_pos, cohPWOrder, cohPWIdx, nSub)
-% Phase 3: editing pulse (split into sub-experiments), delay, and the first
-% pair of refocusing pulses, summed over the x positions; then the fourth
-% delay.
+%% MEGA-sLASER / HERMES / HERCULES-sLASER phases
+% The two implementations differ in the order of the pulses (pulseOrder in
+% the sequence definition):
+%   JHU : refoc - edit - refoc - refoc - refoc - edit   - readout
+%   CMRR: edit - refoc - refoc - refoc - edit - refoc   - readout
+% Editing pulses do not change the coherence order; refocusing pulses do.
+function [cohPWIdx, d] = simMegaSlaserEdit1(d_A, H, delays, Qrefoc, Qedit, metab, x_pos, cohPWOrder, cohPWIdx, implementation, nSub)
+% Phase 3: the first three pulses (JHU: refoc-edit-refoc; CMRR:
+% edit-refoc-refoc), summed over the x positions; then the fourth delay.
+% The (first) editing pulse splits the density matrix into sub-experiments.
+filt1 = cohPWOrder(cohPWIdx);
 filt2 = cohPWOrder(cohPWIdx + 1);
 filt3 = cohPWOrder(cohPWIdx + 2);
 cohPWIdx = cohPWIdx + 3;
+isCMRR = strcmp(implementation, 'CMRR');
 
 dX = cell(1, length(x_pos));
 parfor X=1:length(x_pos)
-    % Editing pulse first; splits the density matrix into sub-experiments
-    dT = splitEdit(d_A, H, Qedit, nSub);
-    dT = evolveAll(dT, H, delays(2));
-    % First 180
-    dT = refocusAll(dT, H, Qrefoc{X});
-    dT = filterAll(dT, H, filt2);
-    dT = evolveAll(dT, H, delays(3));
+    if isCMRR
+        % Editing pulse first; splits the density matrix into sub-experiments
+        dT = splitEdit(d_A, H, Qedit, nSub);
+        dT = evolveAll(dT, H, delays(2));
+        % First 180
+        dT = refocusAll(dT, H, Qrefoc{X});
+        dT = filterAll(dT, H, filt2);
+        dT = evolveAll(dT, H, delays(3));
+    else
+        % JHU: first 180 first, then edit (the edit splits into sub-experiments)
+        dRef = apply_propagator_refoc(d_A, H, Qrefoc{X});
+        dRef = sim_apply_pfilter(dRef, H, filt1);
+        dRef = sim_evolve(dRef, H, delays(2)/1000);
+        dT = splitEdit(dRef, H, Qedit, nSub);
+        dT = filterAll(dT, H, filt2);
+        dT = evolveAll(dT, H, delays(3));
+    end
     % Second 180
     dT = refocusAll(dT, H, Qrefoc{X});
     dX{X} = filterAll(dT, H, filt3);
 end
-logStep(metab, 'Applied editing pulse and first refocusing pair.');
+logStep(metab, 'Applied first three pulses (%s order).', implementation);
 
 % Calculate average density matrix over the x positions
 d = cell(1, nSub);
@@ -430,10 +441,12 @@ d = evolveAll(d, H, delays(4));
 logStep(metab, 'Free evolution for %2.5d ms.', delays(4));
 end
 
-function d_out = simMegaSlaserRef2(H, Qrefoc, Qedit, delays, cohPWOrder, cohPWIdx, d)
-% Phase 4: second pair of refocusing pulses with the second editing pulse
-% between them (one y position).
+function d_out = simMegaSlaserRef2(H, Qrefoc, Qedit, delays, cohPWOrder, cohPWIdx, implementation, d)
+% Phase 4: the last three pulses (JHU: refoc-refoc-edit; CMRR:
+% refoc-edit-refoc) for one y position. There is no coherence pathway filter
+% after the final editing pulse of the JHU sequence (readout follows).
 filt1 = cohPWOrder(cohPWIdx);
+filt2 = cohPWOrder(cohPWIdx + 1);
 filt3 = cohPWOrder(cohPWIdx + 2);
 
 % First of the paired refocusing pulses
@@ -441,13 +454,21 @@ d_out = refocusAll(d, H, Qrefoc);
 d_out = filterAll(d_out, H, filt1);
 d_out = evolveAll(d_out, H, delays(5));
 
-% Editing pulse now
-d_out = editAll(d_out, H, Qedit);
-d_out = evolveAll(d_out, H, delays(6));
+if strcmp(implementation, 'CMRR')
+    % Editing pulse now
+    d_out = editAll(d_out, H, Qedit);
+    d_out = evolveAll(d_out, H, delays(6));
 
-% Second of the paired refocusing pulses
-d_out = refocusAll(d_out, H, Qrefoc);
-d_out = filterAll(d_out, H, filt3);
+    % Second of the paired refocusing pulses
+    d_out = refocusAll(d_out, H, Qrefoc);
+    d_out = filterAll(d_out, H, filt3);
+else
+    % JHU: second of the refocusing pulses, then the editing pulse
+    d_out = refocusAll(d_out, H, Qrefoc);
+    d_out = filterAll(d_out, H, filt2);
+    d_out = evolveAll(d_out, H, delays(6));
+    d_out = editAll(d_out, H, Qedit);
+end
 end
 
 function out = simMegaSlaserReadout(H, delays, Npts, sw, lw, centreFreq, seq, taus, metab, d)

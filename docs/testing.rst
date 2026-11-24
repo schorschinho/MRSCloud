@@ -22,7 +22,7 @@ From the repository root, in MATLAB:
    runtests('testSeqDefs')
    runtests('testPhysics')
 
-   % Full regression check (~12 minutes, runs 8 simulations)
+   % Full regression check (~14 minutes, runs 9 simulations)
    runtests('testRegression')
 
    % Everything above
@@ -69,7 +69,7 @@ Overview of the test suites
        but changes NAA; edited sequences produce 2 (MEGA) or 4
        (HERMES/HERCULES) sub-spectra.
    * - ``testRegression.m``
-     - ~12 min
+     - ~14 min
      - Runs ``run_simulations_cloud`` for each sequence listed in
        ``regressionSequences.m`` and compares the per-metabolite FIDs with the
        golden baseline in ``tests/baseline/`` (relative error <= 1e-10).
@@ -106,7 +106,9 @@ accurate. They are only meant to detect *changes*.
 The sequences covered are listed in ``tests/regressionSequences.m``. They were
 chosen so that every localization (PRESS, STEAM, sLASER) and every editing
 scheme (UnEdited, MEGA, HERMES, HERCULES) goes through the code, including
-MEGA-sLASER with the CMRR implementation.
+MEGA-sLASER with the CMRR implementation and HERCULES-sLASER with the JHU
+implementation (a different pulse order; its baseline has no independent
+reference, it only guards against changes).
 
 A failing regression test reports the metabolite, sub-spectrum and relative
 error, for example ``NAA/outB deviates from baseline (rel. error 3.2e-04)``.
