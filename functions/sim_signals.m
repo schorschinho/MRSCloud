@@ -139,8 +139,10 @@ end
 % 3. FIRST EDITING
 % Obviously only important for edited sequences
 if ~isEdited
-    if strcmp(localization, 'PRESS')
-        % Nothing happening here. Let the second (PRESS) delay pass.
+    if any(strcmp(localization, {'PRESS', 'STEAM'}))
+        % Nothing happening here. Let the second delay pass (between the
+        % two refocusing pulses for PRESS; the mixing time TM between the
+        % second and third 90-degree pulses for STEAM).
         d_A = sim_evolve(d_A, H, delays(2)/1000);
         logStep(metab, 'Free evolution for %2.5d ms.', delays(2));
     end
