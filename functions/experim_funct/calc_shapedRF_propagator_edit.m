@@ -1,45 +1,43 @@
-%sim_shapedRF.m
-%Jamie Near, 2014.
-%Kimberly Chan, 2015:  Added J-evolution during RF pulse.
+% calc_shapedRF_propagator_edit.m
+% Based on sim_shapedRF.m by Jamie Near, 2014; J-evolution during the RF pulse
+% added by Kimberly Chan, 2015.
 %
 % USAGE:
-% d_out = sim_shapedRF(d_in,H,RFstruct,Tp,flipAngle,phase,dfdx,grad)
+% Q_out = calc_shapedRF_propagator_edit(H,RF,Tp,flipAngle,phase)
 %
 % DESCRIPTION:
-% This function simulates the effect of a shaped rf pulse on the density
-% matrix.  The temporal shape of the refocusing pulses is modelled as a
-% series of N instantaneous rotations about the effective RF field, where N
-% is the number of time points in the RF waveform.  The instantaneous
-% effective RF field can be an arbitrary vector, and can be represented in
-% polar coordinates as B(Beff,alpha,zeta), where Beff is the magnitude field,
-% alpha is the polar angle (the angle between the transverse plane and the
-% effective B field), and zeta is the azimuthal angle, which is given by the
-% phase of the RF).  Rotation about the effective B-field is achieved by a
-% composite rotation: Rotate about Y by -alpha, rotate about Z by -zeta, then
-% rotate about X by 2*pi*gamma*Beff*dt, then rotate back about Z by zeta and
-% back about Y by alpha.
+% Calculates the propagator of a shaped RF pulse for every part of the spin
+% system (apply it to a density matrix with apply_propagator_edit). The pulse
+% is modelled as a series of N instantaneous rotations about the effective RF
+% field, where N is the number of time points in the RF waveform, with
+% J-evolution between the steps. The instantaneous effective RF field can be an
+% arbitrary vector, represented in polar coordinates as B(Beff,alpha,zeta),
+% where Beff is the magnitude, alpha is the polar angle (the angle between the
+% transverse plane and the effective B field) and zeta is the azimuthal angle
+% (given by the phase of the RF). Rotation about the effective B-field is a
+% composite rotation: rotate about Y by -alpha, rotate about Z by -zeta, rotate
+% about X by 2*pi*gamma*Beff*dt, then rotate back about Z by zeta and about Y by
+% alpha.
 %
-% Feb 2020: Code now supports gradient modulated pulses.  Thanks to
-% Muhammad Saleh and Steve Hui for helping with this.  Gradient modulated
-% pulses are specified by including a 4th column in the RF pulse waveform
-% definition.  The 4th column specifies the shaped gradient in G/cm.
+% Gradient modulated pulses are supported (Feb 2020, thanks to Muhammad Saleh
+% and Steve Hui): they are specified by a 4th column in the RF waveform
+% definition holding the shaped gradient in G/cm.
+%
+% This variant is for frequency selective editing pulses: it takes no position
+% offset or gradient (the frequency offset of the pulse is already built into the
+% RF structure, see rf_freqshift). RF must be an RF pulse structure; the B1
+% amplitude is scaled with a 180 degree reference.
 %
 % INPUTS:
-% d_in      = input density matrix structure.
 % H         = Hamiltonian operator structure.
-% RF        = Radiofrequency pulse.  This can be the filename of a Siemens
-%             .pta file, or an RF pulse definition structure (obtained using io_loadRFwaveform.m)
-% Tp        = Pulse duration in [ms];
+% RF        = RF pulse definition structure (from io_loadRFwaveform).
+% Tp        = Pulse duration [ms].
 % flipAngle = RF pulse flip angle [degrees].
-% phase     = Phase of RF pulse [degrees].  Optional.  Default = 0 (x'-axis.  90 degress corresponds to +y' axis)
-% dfdx      = if simulating a frequency selective pulse, this argument
-%             should be the frequency offset [Hz] (Optional.  Default = 0 Hz).
-%             If simulating a slice selective pulse, this argument should
-%             be the position offset [cm].
-% grad      = Gradient strength [G/cm]. Optional (for slice selective pulses only).
+% phase     = Phase of the RF pulse [degrees] (0 = x' axis, 90 = +y' axis).
 %
 % OUTPUTS:
-% d_out     = output density matrix following shaped RF pulse.
+% Q_out     = propagator of the pulse (cell array, one entry per part of the
+%             spin system).
 
 function [Q_out] = calc_shapedRF_propagator_edit(H,RF,Tp,flipAngle,phase)
 

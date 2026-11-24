@@ -1,22 +1,26 @@
-%sim_Hamiltonian.m
-%Robin Simpson and Jamie Near, 2014.
-%Kimberly Chan added separate Hamiltonian for J-coupling only, for use
-%during shaped rf pulses (sim_shapedRF.m).
+% sim_Hamiltonian_mgs.m
+% Based on sim_Hamiltonian.m by Robin Simpson and Jamie Near, 2014. Kimberly
+% Chan added a separate Hamiltonian for J-coupling only (HABJonly), used during
+% shaped RF pulses.
 %
 % USAGE:
-% [H,d] = sim_Hamiltonian(sys,Bfield);
+% [H,d] = sim_Hamiltonian_mgs(sys,Bfield)
 %
 % DESCRIPTION:
-% Creates the nxn Hamiltonian matrix for a spin system which can then be
-% used in other functions to simulate NMR experiments.
+% Creates the Hamiltonian matrices of a spin system (one per part of the spin
+% system) and the equilibrium density matrix, for use by the sim_* functions and
+% the propagator calculations of this folder.
 %
 % INPUTS:
-% sys     = spin system definition structure.
+% sys     = spin system definition structure (chemical shifts relative to the
+%           carrier frequency, J-coupling matrix).
 % Bfield  = magnetic field strength (Tesla).
 %
 % OUTPUTS:
-% H       = n x n Hamiltonian matrix for spin system.
-% d       = Equilibrium density matrix.
+% H       = Hamiltonian operator structure (one entry per part of the spin
+%           system: Hamiltonian, J-only Hamiltonian, spin operators,
+%           coherence order matrix P_matrix, ...).
+% d       = Equilibrium density matrix (cell array, one entry per part).
 
 function [H,d] = sim_Hamiltonian_mgs(sys,Bfield)
 

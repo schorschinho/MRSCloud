@@ -8,4 +8,5 @@ side of the repository.
 .. toctree::
    :maxdepth: 2
 
+   architecture
    testing

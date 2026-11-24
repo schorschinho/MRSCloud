@@ -3,33 +3,48 @@
 % Modified version for MRSCloud, Steve Hui, 2022.
 %
 % USAGE:
-% [BASIS] = fit_makeBasis(folder, addMMFlag, sequence, editTarget)
-% 
+% [BASIS] = fit_makeBasis(folder, addMMFlag, sequence, editTarget, TE, localization, vendor, addRefSinglet)
+%
 % DESCRIPTION:
-% Generates a basis set in FID-A structure. The code will search all *.mat
-% files in the input folder for FID-A structures with simulated spectra. It
-% also performs sanity checks on the simulation parameters, and returns
-% warnings if parameters are not identical for all parameters.
-% 
+% Generates a basis set in FID-A structure format. The function loads all
+% *.mat files in the input folder (one per simulated metabolite, as written by
+% sim_signals), checks that their simulation parameters (spectral width,
+% number of points, field strength, ...) are identical, and arranges the
+% sub-spectra into the basis set: 1 (UnEdited), 4 (MEGA: off, on, diff1, sum)
+% or 7 (HERMES/HERCULES: a, b, c, d, diff1, diff2, sum) sub-spectra per
+% metabolite. Optionally it adds Gaussian macromolecule and lipid basis
+% functions (and a measured MM function if one is present as <...>MMmeas.mat)
+% and a reference singlet at 0 ppm.
+%
+% The basis set is also saved to the input folder as
+% BASIS_<vendor>_<sequence>_<localization>_<editTarget>_<TE>.mat (this is the
+% Osprey basis set).
+%
 % INPUTS:
-% folder    = folder containing *.mat files representing FID-A structures
-% addMMFlag = Flag to decide whether MM and lipid basis functions should be
-%               added to the basis set.
-%             OPTIONS:  1 = Add MM+lip (Default)
-%                       0 = Don't add MM+lip
-% sequence  = sequence type
-%             OPTIONS:  'unedited' (default)
-%                       'MEGA'
-%                       'HERMES'
-%                       'HERCULES'
-% editTarget= Target molecule of edited data.
-%             OPTIONS:  'GABA'
-%                       'GSH'
-%                       '
-
+% folder       = folder containing the *.mat files of the simulated metabolites
+%                (and nothing else with the extension .mat, except BASIS_*
+%                files from an earlier call)
+% addMMFlag    = whether MM and lipid basis functions are added
+%                OPTIONS:  1 = add MM + lipid functions (default)
+%                          0 = don't add them
+% sequence     = sequence type
+%                OPTIONS:  'UnEdited'
+%                          'MEGA'
+%                          'HERMES'
+%                          'HERCULES'
+% editTarget   = target molecule of edited data (for example 'GABA', 'GSH',
+%                'Lac'), or '' for unedited sequences
+% TE           = echo time [ms] (stored in the basis set and used for the
+%                file name)
+% localization = localization sequence ('PRESS', 'sLASER', 'STEAM'; used for
+%                the file name)
+% vendor       = vendor name (used for the file name)
+% addRefSinglet= 1 adds a reference singlet at 0 ppm (area scaled to one proton
+%                relative to creatine, as in LCModel and TARQUIN, Wilson et al.,
+%                MRM 2011), 0 does not
 %
 % OUTPUTS:
-% BASIS     = Simulated basis set in FID-A structure format. 
+% BASIS        = simulated basis set in FID-A structure format.
 
 function [BASIS] = fit_makeBasis(folder, addMMFlag, sequence, editTarget, TE, localization, vendor, addRefSinglet)
 
